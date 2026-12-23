@@ -1,0 +1,343 @@
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+/* Clock panel */
+
+.clock-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  /* Runs under the sheet so the gradient shows behind its rounded corners. */
+  margin-right: calc(var(--radius-sheet) * -1);
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+  background: linear-gradient(
+    138deg in oklab,
+    var(--indigo-500),
+    var(--indigo-700) 32%,
+    var(--indigo-700) 58%,
+    #8d6394 82%,
+    var(--apricot-400) 104%
+  );
+  color: var(--white);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font: 600 1.375rem/1 var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+.logo-mark {
+  width: 2.375rem;
+  fill: none;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logo-dial {
+  stroke: currentColor;
+}
+
+.logo-pulse {
+  stroke: var(--apricot-400);
+}
+
+.clock {
+  margin-block: auto;
+  padding-block: 2rem;
+}
+
+.clock-greeting {
+  color: var(--apricot-400);
+  font: 500 clamp(1.25rem, 2vw, 1.75rem) / 1.3 var(--font-heading);
+}
+
+.clock-time {
+  display: block;
+  margin: 0.25rem 0 0.5rem;
+  font: 300 clamp(4rem, 8.4vw, 6rem) / 1.1 var(--font-heading);
+  letter-spacing: -0.03em;
+}
+
+.clock-colon {
+  color: var(--apricot-400);
+}
+
+.clock-date {
+  color: var(--indigo-100);
+  font-size: 1.125rem;
+}
+
+.rings {
+  position: absolute;
+  z-index: -1;
+  right: -6rem;
+  bottom: -8rem;
+  width: clamp(26rem, 46vw, 42rem);
+  aspect-ratio: 1;
+}
+
+.ring,
+.wave {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+/* Three resting circles swell one after another, from the centre outwards. */
+.ring {
+  background: linear-gradient(160deg, rgb(255 199 168 / 0.02), rgb(255 199 168 / 0.2));
+  animation: beat 3.2s ease-in-out infinite;
+  animation-delay: 360ms;
+}
+
+.ring:nth-child(2) {
+  inset: 17%;
+  animation-delay: 180ms;
+}
+
+.ring:nth-child(3) {
+  inset: 34%;
+  animation-delay: 0ms;
+}
+
+/* Each beat sends a wave out from the centre circle. */
+.wave {
+  border: 2px solid var(--apricot-300);
+  opacity: 0;
+  animation: wave 6.4s cubic-bezier(0.2, 0.6, 0.35, 1) 300ms infinite;
+}
+
+.wave:last-child {
+  animation-delay: 3.5s;
+}
+
+@keyframes beat {
+  0%,
+  55%,
+  100% {
+    scale: 1;
+  }
+  18% {
+    scale: 1.09;
+  }
+}
+
+@keyframes wave {
+  0% {
+    scale: 0.32;
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.6;
+  }
+  80%,
+  100% {
+    scale: 1.45;
+    opacity: 0;
+  }
+}
+
+/* Form sheet */
+
+.login-sheet {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 2.5rem clamp(1.5rem, 5vw, 5rem);
+  border-radius: var(--radius-sheet) 0 0 var(--radius-sheet);
+  background: var(--white);
+}
+
+.login-form {
+  display: grid;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 25rem;
+}
+
+.login-form h1 {
+  color: var(--indigo-700);
+  font: 600 2.25rem/1.2 var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+.login-notice:empty {
+  /* Stays in the page for screen readers without taking a grid gap. */
+  margin-top: -1.5rem;
+}
+
+.login-notice p {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-field);
+  background: var(--indigo-50);
+  color: var(--indigo-700);
+  font-size: 0.9375rem;
+}
+
+.login-notice[data-tone='error'] p {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.login-notice svg {
+  flex: none;
+  margin-top: 0.15rem;
+  font-size: 1.125rem;
+}
+
+.password-toggle {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: 0.25rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-soft);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  background: var(--indigo-50);
+  color: var(--indigo-700);
+}
+
+.password-toggle:focus-visible {
+  outline-offset: -3px;
+}
+
+.login-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-top: -0.5rem;
+  font-size: 0.9375rem;
+}
+
+.remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.remember input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+.text-button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--indigo-500);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: var(--indigo-700);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.pill-button {
+  min-height: 3.25rem;
+  padding: 0 2rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--apricot-400);
+  color: var(--indigo-900);
+  font: 600 1rem/1 var(--font-heading);
+  cursor: pointer;
+  transition: background-color 160ms;
+}
+
+.pill-button:hover {
+  background: var(--apricot-500);
+}
+
+.pill-button:active {
+  background: var(--apricot-300);
+}
+
+.pill-button[data-busy] {
+  background: var(--apricot-300);
+  cursor: progress;
+}
+
+.login-help {
+  color: var(--text-soft);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+/* On narrow screens the gradient becomes a header and the sheet rises over it. */
+@media (max-width: 52rem) {
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .clock-panel {
+    margin: 0 0 calc(var(--radius-sheet) * -1);
+    padding: 1.5rem 1.5rem calc(var(--radius-sheet) + 1.25rem);
+  }
+
+  .clock {
+    margin: 0;
+    padding-block: 1.75rem 0;
+  }
+
+  .clock-time {
+    margin-block: 0;
+    font-size: 3.5rem;
+  }
+
+  .clock-date {
+    font-size: 1rem;
+  }
+
+  .rings {
+    right: -5rem;
+    bottom: -7rem;
+    width: 20rem;
+  }
+
+  .login-sheet {
+    align-items: start;
+    padding: 2.25rem 1.5rem 2rem;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  }
+
+  .login-form h1 {
+    font-size: 1.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .wave {
+    animation: none;
+  }
+}

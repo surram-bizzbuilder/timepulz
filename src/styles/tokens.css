@@ -1,0 +1,27 @@
+/* TimePulz design tokens. Every page reads its colours, type and shapes from here. */
+:root {
+  --indigo-900: #1e2150;
+  --indigo-700: #2b2f77;
+  --indigo-500: #4349a8;
+  --indigo-300: #8387b3;
+  --indigo-100: #dcdff2;
+  --indigo-50: #eef0fa;
+  --apricot-500: #ff9f6e;
+  --apricot-400: #ffb38a;
+  --apricot-300: #ffc7a8;
+  --white: #ffffff;
+
+  --text: var(--indigo-900);
+  --text-soft: #565a86;
+  --border-field: var(--indigo-300);
+  --danger: #b3263a;
+  --danger-bg: #fdeef0;
+
+  --font-heading: 'Montserrat Variable', 'Montserrat', sans-serif;
+  --font-body: 'Rubik Variable', 'Rubik', sans-serif;
+
+  --radius-field: 8px;
+  --radius-sheet: 28px;
+  --radius-pill: 999px;
+
+}
