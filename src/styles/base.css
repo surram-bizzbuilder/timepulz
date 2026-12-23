@@ -29,6 +29,22 @@ input {
   color: inherit;
 }
 
+.text-button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--apricot-300);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
 ::selection {
   background: var(--apricot-300);
   color: var(--indigo-900);

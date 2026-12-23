@@ -60,7 +60,7 @@ components:
 
 ## Overview
 
-Cool indigo that warms to apricot, with sign-in on smoky glass that melts into the page. The patterns come from the project's reference images; the colours are TimePulz's own. Values are defined in `src/styles/tokens.css`.
+Cool indigo that warms to apricot, with content on smoky glass that melts into the page. The patterns come from the project's reference images; the colours are TimePulz's own. Values are defined in `src/styles/tokens.css`.
 
 ## Colors
 
@@ -77,15 +77,17 @@ Montserrat for headings, buttons, the logo and the clock. Rubik for everything p
 
 ## Layout
 
-On sign-in pages the gradient fills the window: clock on the left, form (up to 25rem) on the right. Below 52rem the clock moves above the form. Forms leave 1.375rem between groups.
+The gradient fills the window on every page and stays in place between them. On sign-in pages: clock on the left, form (up to 25rem) on the right. Below 52rem the clock moves above the form. Forms leave 1.375rem between groups.
+
+The home page centres a greeting over a grid of six area tiles: three across, two below 40rem.
 
 ## Elevation & Depth
 
-Glass is part of the background, not a container. The form side of the page frosts over (30px blur, soft light from above) and thins out towards the clock through a long eased mask. No edge, corner or shadow marks where it starts. The fill token is `--glass-fill`.
+Glass is part of the background, not a container. Behind text the page is tinted indigo (`--glass-fill`) and its circles are frosted; both thin out gradually. No edge or shadow marks where it starts.
 
 **The No Box Rule.** Don't put a border, radius or shadow around the sign-in form.
 
-**The Smoky Glass Rule.** Glass is always tinted indigo (58%), never clear or white, so white text stays readable over the apricot glow. It turns solid when reduced transparency is requested.
+**The Smoky Glass Rule.** Glass is always tinted indigo (62%), never clear or white, so white text stays readable over the apricot glow. The page turns solid indigo when reduced transparency is requested.
 
 ## Shapes
 
@@ -97,8 +99,9 @@ Fields have 8px corners, buttons are pills. Soft concentric circles appear only 
 - **Google button:** white pill with Google's own mark and text colour, as its branding rules require.
 - **Text field:** outlined, with the label in a notch on the top edge. Apricot on focus; pink with a message underneath on error.
 - **Message:** tinted 8px box with a filled icon, for results that concern the whole form.
-- **Rings:** three circles beat from the centre outwards every 3.2 seconds, each beat sending out a thin fading wave beneath the glass. Still when reduced motion is requested.
-- **Icons:** Phosphor, filled style.
+- **Area tile:** a 30%-rounded glass square, lit from above and fading towards its lower edge, with a solid apricot icon and a white Montserrat label below. Brightens and lifts 4px on hover.
+- **Rings:** on sign-in pages only, three circles beat from the centre outwards every 4 seconds, each beat sending out a thin fading wave. Animate only `transform` and `opacity`; never blur them live, which makes them twitch. After sign-in the same circles stay still. Also still when reduced motion is requested.
+- **Icons:** Phosphor, filled style, for controls. Area icons are drawn for TimePulz in `src/pages/areas.tsx`.
 
 ## Do's and Don'ts
 

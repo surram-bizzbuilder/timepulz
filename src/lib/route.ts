@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-export type Path = '/' | '/register' | '/confirm' | '/reset-password'
+export type AreaPath = '/scheduling' | '/timesheets' | '/punch-clock' | '/hr' | '/communication' | '/premiums'
+export type Path = '/' | '/register' | '/confirm' | '/reset-password' | AreaPath
 
 function subscribe(listener: () => void) {
   window.addEventListener('popstate', listener)

@@ -1,11 +1,6 @@
 import { Logo } from '../components/Logo'
+import { greeting } from '../lib/greeting'
 import { useNow } from '../lib/useNow'
-
-function greeting(hour: number) {
-  if (hour >= 5 && hour < 12) return 'Good morning!'
-  if (hour >= 12 && hour < 17) return 'Good afternoon!'
-  return 'Good evening!'
-}
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -18,7 +13,7 @@ export function ClockPanel() {
     <header className="clock-panel">
       <Logo />
       <div className="clock">
-        <p className="clock-greeting">{greeting(now.getHours())}</p>
+        <p className="clock-greeting">{greeting(now.getHours())}!</p>
         <time className="clock-time" dateTime={`${hours}:${minutes}`}>
           {hours}
           <span className="clock-colon">:</span>

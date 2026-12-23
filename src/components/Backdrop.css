@@ -1,0 +1,207 @@
+.backdrop {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(
+    138deg in oklab,
+    var(--indigo-500),
+    var(--indigo-700) 26%,
+    var(--indigo-700) 48%,
+    #8d6394 74%,
+    var(--apricot-400) 100%
+  );
+}
+
+.rings-crisp,
+.rings-frosted,
+.tint {
+  position: absolute;
+  inset: 0;
+}
+
+/* The two copies hand over to each other along the same eased ramp. */
+.rings-crisp {
+  --ring-fill: linear-gradient(160deg, rgb(255 199 168 / 0.03), rgb(255 199 168 / 0.22));
+  --wave-fill: radial-gradient(
+    closest-side,
+    transparent calc(100% - 3px),
+    var(--apricot-300) calc(100% - 2px),
+    var(--apricot-300) calc(100% - 1px),
+    transparent
+  );
+  mask-image: linear-gradient(to right, #000 38%, rgb(0 0 0 / 0.72) 48%, rgb(0 0 0 / 0.28) 60%, transparent 72%);
+}
+
+.rings-frosted {
+  --ring-fill: radial-gradient(closest-side, rgb(255 199 168 / 0.13) 74%, rgb(255 199 168 / 0.06) 88%, transparent);
+  --wave-fill: radial-gradient(closest-side, transparent 84%, rgb(255 199 168 / 0.3) 92%, transparent);
+  mask-image: linear-gradient(to right, transparent 38%, rgb(0 0 0 / 0.28) 48%, rgb(0 0 0 / 0.72) 60%, #000 72%);
+}
+
+.rings {
+  position: absolute;
+  left: 34%;
+  bottom: -14rem;
+  width: clamp(34rem, 58vw, 54rem);
+  aspect-ratio: 1;
+  opacity: 0;
+  visibility: hidden;
+  /* Hidden only once faded out, after which the browser stops drawing it. */
+  transition: opacity 900ms ease, visibility 0s 900ms;
+}
+
+[data-scene='auth'] .rings-moving,
+[data-scene='home'] .rings-still {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+/* Only `transform` and `opacity` move, on layers of their own, so the page is never repainted. */
+.ring,
+.wave {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.ring {
+  background: var(--ring-fill);
+}
+
+.rings-moving > * {
+  will-change: transform, opacity;
+}
+
+.rings-moving .ring {
+  animation: beat 4s infinite 500ms;
+}
+
+.ring:nth-child(2) {
+  inset: 17%;
+}
+
+.ring:nth-child(3) {
+  inset: 34%;
+}
+
+.rings-moving .ring:nth-child(2) {
+  animation-delay: 250ms;
+}
+
+.rings-moving .ring:nth-child(3) {
+  animation-delay: 0ms;
+}
+
+/* Waves are drawn at full size and only ever scaled down, which keeps their edge clean. */
+.wave {
+  inset: -24%;
+  background: var(--wave-fill);
+  opacity: 0;
+  animation: wave 12s linear infinite;
+}
+
+.wave:nth-child(5) {
+  animation-delay: 4s;
+}
+
+.wave:nth-child(6) {
+  animation-delay: 8s;
+}
+
+/* One swell and a longer settle. Both halves start and end at rest, so no frame jumps. */
+@keyframes beat {
+  0% {
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  36% {
+    transform: scale(1.07);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes wave {
+  0% {
+    transform: scale(0.24);
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* Smoky glass: darkest where text sits, clearing towards the corner so the glow comes through. */
+.tint {
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+.tint-auth {
+  background:
+    radial-gradient(60% 50% at 82% 0%, rgb(255 255 255 / 0.1), transparent),
+    radial-gradient(52% 88% at 78% 42%, var(--glass-fill) 45%, transparent);
+}
+
+.tint-home {
+  background:
+    radial-gradient(70% 45% at 50% 0%, rgb(255 255 255 / 0.09), transparent),
+    radial-gradient(72% 88% at 54% 50%, var(--glass-fill) 40%, transparent);
+}
+
+[data-scene='auth'] .tint-auth,
+[data-scene='home'] .tint-home {
+  opacity: 1;
+}
+
+@media (max-width: 52rem) {
+  .rings-crisp {
+    mask-image: linear-gradient(to bottom, #000 6rem, transparent 20rem);
+  }
+
+  .rings-frosted {
+    mask-image: linear-gradient(to bottom, transparent 6rem, #000 20rem);
+  }
+
+  .rings {
+    left: 20%;
+    top: 2rem;
+    bottom: auto;
+    width: 30rem;
+  }
+
+  .tint {
+    background: linear-gradient(to bottom, transparent 5rem, var(--glass-fill) 19rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rings-moving .ring,
+  .wave {
+    animation: none;
+  }
+
+  .rings,
+  .tint {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .rings {
+    display: none;
+  }
+
+  .backdrop {
+    background: var(--indigo-900);
+  }
+}

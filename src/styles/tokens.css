@@ -12,7 +12,7 @@
   --white: #ffffff;
 
   /* Glass: a smoky indigo pane. Dark enough that white text stays readable over the apricot glow. */
-  --glass-fill: rgb(30 33 80 / 0.58);
+  --glass-fill: rgb(43 47 119 / 0.62);
   --glass-line: rgb(255 255 255 / 0.24);
   --glass-field-line: rgb(255 255 255 / 0.55);
   --on-glass: var(--white);

@@ -1,3 +1,5 @@
+import './Logo.css'
+
 /** The minute hand of a clock that turns into a pulse and leaves through the dial. */
 export function Logo() {
   return (

@@ -29,6 +29,10 @@ npx supabase config push
 
 Before launch: move from Gmail to a business email sender, add a CAPTCHA, turn on leaked-password checks, serve over HTTPS with `Strict-Transport-Security` and `frame-ancestors 'none'` headers, and add the live address to `supabase/config.jsonc`.
 
+## Pages
+
+Sign-in, registration, password reset, and a home dashboard that opens the six areas. The areas themselves are placeholders until each is built.
+
 ## Design
 
 Colours, fonts and shapes live in `src/styles/tokens.css`. See `PRODUCT.md` and `DESIGN.md` for the decisions behind them.
