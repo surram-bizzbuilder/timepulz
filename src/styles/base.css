@@ -5,15 +5,15 @@
 }
 
 html {
-  color-scheme: light;
-  accent-color: var(--indigo-700);
+  color-scheme: dark;
+  accent-color: var(--apricot-400);
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background: var(--white);
-  color: var(--text);
+  background: var(--indigo-700);
+  color: var(--on-glass);
   font: 400 1rem/1.5 var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
@@ -35,6 +35,6 @@ input {
 }
 
 :focus-visible {
-  outline: 3px solid var(--indigo-500);
+  outline: 3px solid var(--apricot-400);
   outline-offset: 3px;
 }

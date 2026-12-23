@@ -7,7 +7,7 @@
 web
 
 ## Stack
-React + Vite + TypeScript (user's choice). Backend: undecided.
+React + Vite + TypeScript (user's choice). Backend: Supabase (PostgreSQL and Supabase Auth).
 
 ## Users
 Staff and managers at many separate companies. Each company has its own workspace.
@@ -16,10 +16,9 @@ Staff and managers at many separate companies. Each company has its own workspac
 TimePulz is a website for keeping and maintaining timesheets.
 
 ## Capabilities and Constraints
-- Sign-in uses email and password.
-- Accounts are by invitation from a company administrator. There is no public sign-up.
-- The login page is design-first: no real accounts are connected yet.
-- Undecided: backend, how someone in more than one company picks a workspace, password reset flow.
+- Sign-in uses Google, or email and password. Password reset uses an emailed 6-digit code.
+- Anyone can register, and must confirm their email. This replaced the earlier invitation-only plan.
+- Undecided: how people are assigned to a company, how someone in more than one company picks a workspace, the email sender for launch (Gmail is for testing).
 
 ## Brand Commitments
 - Name: TimePulz. The logo is original to this project.

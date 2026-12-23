@@ -1,0 +1,428 @@
+.auth {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 29rem);
+  gap: clamp(1.5rem, 5vw, 5rem);
+  min-height: 100dvh;
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+  background: linear-gradient(
+    138deg in oklab,
+    var(--indigo-500),
+    var(--indigo-700) 26%,
+    var(--indigo-700) 48%,
+    #8d6394 74%,
+    var(--apricot-400) 100%
+  );
+}
+
+/* Clock */
+
+.clock-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font: 600 1.375rem/1 var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+.logo-mark {
+  width: 2.375rem;
+  fill: none;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logo-dial {
+  stroke: currentColor;
+}
+
+.logo-pulse {
+  stroke: var(--apricot-400);
+}
+
+.clock {
+  margin-block: auto;
+  padding-block: 2rem;
+}
+
+.clock-greeting {
+  color: var(--apricot-400);
+  font: 500 clamp(1.25rem, 2vw, 1.75rem) / 1.3 var(--font-heading);
+}
+
+.clock-time {
+  display: block;
+  margin: 0.25rem 0 0.5rem;
+  font: 300 clamp(4rem, 8.4vw, 6rem) / 1.1 var(--font-heading);
+  letter-spacing: -0.03em;
+}
+
+.clock-colon {
+  color: var(--apricot-400);
+}
+
+.clock-date {
+  color: var(--indigo-100);
+  font-size: 1.125rem;
+}
+
+/* Pulsing circles: they run beneath the glass, so each beat glows through it. */
+
+.rings {
+  position: absolute;
+  z-index: -1;
+  left: 34%;
+  bottom: -14rem;
+  width: clamp(34rem, 58vw, 54rem);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.ring,
+.wave {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.ring {
+  background: linear-gradient(160deg, rgb(255 199 168 / 0.03), rgb(255 199 168 / 0.22));
+  animation: beat 3.2s ease-in-out infinite;
+  animation-delay: 360ms;
+}
+
+.ring:nth-child(2) {
+  inset: 17%;
+  animation-delay: 180ms;
+}
+
+.ring:nth-child(3) {
+  inset: 34%;
+  animation-delay: 0ms;
+}
+
+.wave {
+  border: 2px solid var(--apricot-300);
+  opacity: 0;
+  animation: wave 6.4s cubic-bezier(0.2, 0.6, 0.35, 1) 300ms infinite;
+}
+
+.wave:last-child {
+  animation-delay: 3.5s;
+}
+
+@keyframes beat {
+  0%,
+  55%,
+  100% {
+    scale: 1;
+  }
+  18% {
+    scale: 1.09;
+  }
+}
+
+@keyframes wave {
+  0% {
+    scale: 0.32;
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.6;
+  }
+  80%,
+  100% {
+    scale: 1.45;
+    opacity: 0;
+  }
+}
+
+/* Glass pane */
+
+.glass {
+  position: relative;
+  align-self: center;
+  min-height: 34rem;
+  display: grid;
+  align-items: center;
+  padding: clamp(1.75rem, 3vw, 2.75rem);
+  border-radius: var(--radius-sheet);
+  /* A sheen across the top left, as light falls on polished glass. */
+  background:
+    linear-gradient(150deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.03) 34%, transparent 60%),
+    var(--glass-fill);
+  backdrop-filter: blur(26px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 30px 70px -20px rgb(20 22 60 / 0.6);
+}
+
+/* The bright bevel: an edge that catches the light at two corners. */
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    140deg,
+    rgb(255 255 255 / 0.75),
+    rgb(255 255 255 / 0.14) 32%,
+    rgb(255 255 255 / 0.1) 66%,
+    rgb(255 199 168 / 0.65)
+  );
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.auth-form {
+  --form-gap: 1.375rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--form-gap);
+}
+
+.auth-form h1 {
+  font: 600 2rem/1.2 var(--font-heading);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.form-intro {
+  margin-top: -0.75rem;
+  color: var(--on-glass-soft);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.form-intro strong {
+  color: var(--white);
+  font-weight: 500;
+}
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-block: -0.5rem;
+  font-size: 0.9375rem;
+}
+
+.remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.remember input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border: 1px solid var(--glass-field-line);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.07);
+  cursor: pointer;
+}
+
+.remember:hover input {
+  border-color: var(--white);
+}
+
+.remember input:checked {
+  border-color: var(--apricot-400);
+  background: var(--apricot-400);
+}
+
+.remember input:checked::before {
+  content: '';
+  width: 0.375rem;
+  height: 0.6875rem;
+  margin-top: -0.15rem;
+  border: solid var(--indigo-900);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+
+.text-button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--apricot-300);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.resend-wait {
+  color: var(--on-glass-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.form-foot {
+  margin-block: -0.5rem;
+  color: var(--on-glass-soft);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.pill-button,
+.google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0 2rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background-color 160ms, box-shadow 160ms;
+}
+
+.pill-button {
+  background: linear-gradient(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0) 55%) var(--apricot-400);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 10px 24px -10px rgb(20 22 60 / 0.7);
+  color: var(--indigo-900);
+  font: 600 1rem/1 var(--font-heading);
+}
+
+.pill-button:hover {
+  background-color: var(--apricot-500);
+}
+
+.pill-button:active {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+.pill-button[data-busy] {
+  background-color: var(--apricot-300);
+  cursor: progress;
+}
+
+/* Colours follow Google's sign-in branding rules. */
+.google-button {
+  background: var(--white);
+  color: #1f1f1f;
+  font-weight: 500;
+}
+
+.google-button:hover {
+  background: var(--indigo-50);
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-block: -0.375rem 0.125rem;
+  color: var(--on-glass-soft);
+  font-size: 0.875rem;
+}
+
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--glass-line);
+}
+
+.account {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+}
+
+.account dt {
+  color: var(--on-glass-soft);
+  font-size: 0.875rem;
+}
+
+.account dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* On narrow screens the clock sits above the pane. */
+@media (max-width: 52rem) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    justify-items: center;
+    gap: 1.5rem;
+    padding: 1.5rem 0.75rem 0.75rem;
+  }
+
+  .clock-panel {
+    width: 100%;
+    max-width: 29rem;
+    padding-inline: 0.75rem;
+  }
+
+  .clock {
+    margin: 0;
+    padding-block: 1.5rem 0;
+  }
+
+  .clock-time {
+    margin-block: 0;
+    font-size: 3.5rem;
+  }
+
+  .clock-date {
+    font-size: 1rem;
+  }
+
+  .glass {
+    width: 100%;
+    max-width: 29rem;
+    min-height: 0;
+    padding: 1.75rem 1.25rem;
+  }
+
+  .rings {
+    left: 20%;
+    bottom: auto;
+    top: 2rem;
+    width: 30rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .wave {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--indigo-900);
+    backdrop-filter: none;
+  }
+}

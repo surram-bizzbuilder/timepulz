@@ -4,10 +4,10 @@ import '@fontsource-variable/montserrat'
 import '@fontsource-variable/rubik'
 import './styles/tokens.css'
 import './styles/base.css'
-import { LoginPage } from './pages/LoginPage'
+import { App } from './App'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <LoginPage />
+    <App />
   </StrictMode>,
 )

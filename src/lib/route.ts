@@ -1,0 +1,43 @@
+import { useSyncExternalStore } from 'react'
+
+export type Path = '/' | '/register' | '/confirm' | '/reset-password'
+
+function subscribe(listener: () => void) {
+  window.addEventListener('popstate', listener)
+  return () => window.removeEventListener('popstate', listener)
+}
+
+export function usePath() {
+  return useSyncExternalStore(subscribe, () => window.location.pathname)
+}
+
+export function go(path: Path) {
+  if (window.location.pathname !== path) window.history.pushState(null, '', path)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
+/**
+ * Reads the email and code an emailed button carries. They travel after the `#`, which
+ * browsers never send to a server, and are removed from the address bar straight away.
+ */
+export const emailedCode = (() => {
+  const values: Record<string, string> = {}
+  for (const part of window.location.hash.slice(1).split('&')) {
+    const [name, value = ''] = part.split('=')
+    try {
+      values[name] = decodeURIComponent(value)
+    } catch {
+      // Ignore a damaged link; the person can still type the code.
+    }
+  }
+  if (!values.email || !values.code) return null
+  window.history.replaceState(null, '', window.location.pathname)
+  return { email: values.email, code: values.code.replace(/\D/g, '').slice(0, 6) }
+})()
+
+/** True when Google sent the person back without signing them in. */
+export const googleFailed = (() => {
+  const failed = new URLSearchParams(window.location.search).has('error')
+  if (failed) window.history.replaceState(null, '', window.location.pathname)
+  return failed
+})()

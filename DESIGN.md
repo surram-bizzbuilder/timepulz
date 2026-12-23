@@ -61,14 +61,14 @@ components:
 
 ## Overview
 
-Cool indigo that warms to apricot, with calm white working surfaces. The patterns come from the project's reference images; the colours are TimePulz's own. Values are defined in `src/styles/tokens.css`.
+Cool indigo that warms to apricot, with sign-in on a pane of smoky, glossy glass. The patterns come from the project's reference images; the colours are TimePulz's own. Values are defined in `src/styles/tokens.css`.
 
 ## Colors
 
 - **Indigo 700** (#2b2f77): headings and the main brand ground. **Indigo 900** (#1e2150) is text; **Indigo 500** (#4349a8) is links and focus rings.
 - **Indigo 50 and 100**: tinted panels, information messages, and soft text on indigo.
 - **Apricot 400** (#ffb38a): the main action, and small highlights on indigo.
-- **Danger** (#b3263a): errors only, always with an icon and words.
+- **Danger** (#b3263a) on light surfaces, **#ffb9c2** on glass: errors only, always with an icon and words.
 
 **The Dark-on-Apricot Rule.** Text on apricot is Indigo 900, never white. Apricot text appears only on indigo, never on white, because both fail contrast.
 
@@ -78,26 +78,29 @@ Montserrat for headings, buttons, the logo and the clock. Rubik for everything p
 
 ## Layout
 
-The login page splits in half. Below 52rem the gradient becomes a header and the sheet rises over it. Forms are at most 25rem wide with 1.5rem between groups.
+On sign-in pages the gradient fills the window: clock on the left, glass pane (up to 29rem) on the right. Below 52rem the clock moves above the pane. Forms leave 1.375rem between groups.
 
 ## Elevation & Depth
 
-No shadows so far. Depth comes from a white rounded sheet lying over the gradient.
+The glass pane floats: 26px background blur, a sheen from the top left, a 1px bevel that catches light at two corners, and one soft indigo shadow. Tokens start with `--glass-`.
+
+**The Smoky Glass Rule.** Glass is always tinted indigo (58%), never clear or white, so white text stays readable over the apricot glow. It turns solid when reduced transparency is requested.
 
 ## Shapes
 
-Large panels have 28px corners where they meet the gradient, fields have 8px, and primary buttons are pills. Soft concentric circles appear only on gradient grounds.
+Panes have 28px corners, fields 8px, buttons are pills. Soft concentric circles appear only on gradient grounds.
 
 ## Components
 
-- **Primary button:** apricot pill, one per view. Darker on hover, lighter while working, and its label says what is happening.
-- **Text field:** outlined, with the label in a notch on the top edge. The outline thickens in Indigo 700 on focus; errors turn it red with a message underneath.
+- **Primary button:** glossy apricot pill, one per view. Its label says what is happening while it works.
+- **Google button:** white pill with Google's own mark and text colour, as its branding rules require.
+- **Text field:** outlined, with the label in a notch on the top edge. Apricot on focus; pink with a message underneath on error.
 - **Message:** tinted 8px box with a filled icon, for results that concern the whole form.
-- **Rings:** three circles beat from the centre outwards every 3.2 seconds, each beat sending out a thin fading wave. Still when reduced motion is requested.
+- **Rings:** three circles beat from the centre outwards every 3.2 seconds, each beat sending out a thin fading wave beneath the glass. Still when reduced motion is requested.
 - **Icons:** Phosphor, filled style.
 
 ## Do's and Don'ts
 
 - **Do** take every colour, font and corner from the tokens file.
-- **Don't** use the gradient behind forms or tables.
+- **Don't** put data tables on glass or gradient; use plain light surfaces for them.
 - **Don't** use a second apricot button in the same view.

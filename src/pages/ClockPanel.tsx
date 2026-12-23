@@ -16,13 +16,6 @@ export function ClockPanel() {
 
   return (
     <header className="clock-panel">
-      <div className="rings" aria-hidden="true">
-        <span className="ring" />
-        <span className="ring" />
-        <span className="ring" />
-        <span className="wave" />
-        <span className="wave" />
-      </div>
       <Logo />
       <div className="clock">
         <p className="clock-greeting">{greeting(now.getHours())}</p>

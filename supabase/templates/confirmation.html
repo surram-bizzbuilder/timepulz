@@ -1,0 +1,10 @@
+<div style="background:#eef0fa;padding:32px 16px;font-family:Rubik,Arial,sans-serif;color:#1e2150">
+  <div style="max-width:440px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px">
+    <p style="margin:0 0 24px;font-size:18px;font-weight:bold;color:#2b2f77">TimePulz</p>
+    <h1 style="margin:0 0 12px;font-size:22px;color:#2b2f77">Confirm your email</h1>
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.5">Enter this code in TimePulz to finish creating your account, or use the button to open the page with the code filled in. It works once, for 10 minutes.</p>
+    <p style="margin:0 0 20px;padding:16px;background:#eef0fa;border-radius:8px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:8px">{{ .Token }}</p>
+    <p style="margin:0 0 20px;text-align:center"><a href="{{ .SiteURL }}/confirm#email={{ .Email | urlquery }}&amp;code={{ .Token }}" style="display:inline-block;background:#ffb38a;color:#1e2150;border-radius:999px;padding:14px 28px;font-weight:bold;text-decoration:none">Confirm email</a></p>
+    <p style="margin:0;font-size:15px;line-height:1.5">Didn’t create an account? Ignore this email.</p>
+  </div>
+</div>

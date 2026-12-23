@@ -1,0 +1,30 @@
+.notice:empty {
+  /* Takes no room in the form until there is something to say. */
+  margin-top: calc(var(--form-gap) * -1);
+}
+
+.notice p {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-field);
+  background: rgb(255 255 255 / 0.1);
+  font-size: 0.9375rem;
+}
+
+.notice[data-tone='error'] p {
+  border-color: var(--danger-on-glass);
+  background: var(--danger-glass);
+}
+
+.notice svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--apricot-400);
+  font-size: 1.125rem;
+}
+
+.notice[data-tone='error'] svg {
+  color: var(--danger-on-glass);
+}

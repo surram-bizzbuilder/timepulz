@@ -1,15 +1,33 @@
 # TimePulz
 
-A website for maintaining timesheets. Built with React, TypeScript and Vite.
+A website for maintaining timesheets. Built with React, TypeScript and Vite, with Supabase for accounts and data.
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Status
+## Connecting Supabase
 
-The login page is ready as a design. It isn't connected to real accounts: `src/lib/auth.ts` is a placeholder that sends and stores nothing. To preview the error states, sign in with an email starting with `wrong@` or `offline@`.
+1. Copy `.env.example` to `.env.local` and `supabase/.env.example` to `supabase/.env`, then fill them in.
+2. Connect and apply the database and sign-in settings:
+
+```bash
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase db push --remote
+npx supabase config push
+```
+
+## Security notes
+
+- Supabase Auth stores passwords as salted hashes. The website never stores them.
+- `supabase/migrations` turns on row level security: people can read only their own profile and edit only their own name.
+- Sign-in, registration and reset messages don't reveal whether an email has an account.
+- Codes have 6 digits, work once, and expire after 10 minutes. Attempts are rate limited. A password reset signs out every device.
+- Secrets live only in `supabase/.env`, which git ignores. Values starting with `VITE_` are visible to every visitor.
+
+Before launch: move from Gmail to a business email sender, add a CAPTCHA, turn on leaked-password checks, serve over HTTPS with `Strict-Transport-Security` and `frame-ancestors 'none'` headers, and add the live address to `supabase/config.jsonc`.
 
 ## Design
 
