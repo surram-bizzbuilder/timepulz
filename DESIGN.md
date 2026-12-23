@@ -39,7 +39,6 @@ typography:
     fontWeight: 400
 rounded:
   field: "8px"
-  sheet: "28px"
   pill: "999px"
 components:
   button-primary:
@@ -61,7 +60,7 @@ components:
 
 ## Overview
 
-Cool indigo that warms to apricot, with sign-in on a pane of smoky, glossy glass. The patterns come from the project's reference images; the colours are TimePulz's own. Values are defined in `src/styles/tokens.css`.
+Cool indigo that warms to apricot, with sign-in on smoky glass that melts into the page. The patterns come from the project's reference images; the colours are TimePulz's own. Values are defined in `src/styles/tokens.css`.
 
 ## Colors
 
@@ -78,17 +77,19 @@ Montserrat for headings, buttons, the logo and the clock. Rubik for everything p
 
 ## Layout
 
-On sign-in pages the gradient fills the window: clock on the left, glass pane (up to 29rem) on the right. Below 52rem the clock moves above the pane. Forms leave 1.375rem between groups.
+On sign-in pages the gradient fills the window: clock on the left, form (up to 25rem) on the right. Below 52rem the clock moves above the form. Forms leave 1.375rem between groups.
 
 ## Elevation & Depth
 
-The glass pane floats: 26px background blur, a sheen from the top left, a 1px bevel that catches light at two corners, and one soft indigo shadow. Tokens start with `--glass-`.
+Glass is part of the background, not a container. The form side of the page frosts over (30px blur, soft light from above) and thins out towards the clock through a long eased mask. No edge, corner or shadow marks where it starts. The fill token is `--glass-fill`.
+
+**The No Box Rule.** Don't put a border, radius or shadow around the sign-in form.
 
 **The Smoky Glass Rule.** Glass is always tinted indigo (58%), never clear or white, so white text stays readable over the apricot glow. It turns solid when reduced transparency is requested.
 
 ## Shapes
 
-Panes have 28px corners, fields 8px, buttons are pills. Soft concentric circles appear only on gradient grounds.
+Fields have 8px corners, buttons are pills. Soft concentric circles appear only on gradient grounds.
 
 ## Components
 
