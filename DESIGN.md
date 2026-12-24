@@ -100,8 +100,8 @@ Fields have 8px corners, buttons are pills. Soft concentric circles appear only 
 - **Text field:** outlined, with the label in a notch on the top edge. Apricot on focus; pink with a message underneath on error.
 - **Message:** tinted 8px box with a filled icon, for results that concern the whole form.
 - **Area tile:** a 30%-rounded glass square, lit from above and fading towards its lower edge, with a solid apricot icon and a white Montserrat label below. Brightens and lifts 4px on hover.
-- **Shift panel:** glass with 28px corners and no border, lit from the top left and gone before the far side. One sentence, with the hours in large apricot Montserrat.
-- **Arrival:** once per sign-in, the tiles rest in the centre for a second, hop 16px, then slide aside as the shift panel fades in. Nothing on the page moves after that.
+- **Shift panel:** glass with 28px corners and no border, lit from the top left and gone before the far side. One sentence in the tile labels' lettering, with the hours in apricot.
+- **Arrival:** once per sign-in, the tiles fade in from left to right, rest in the centre, hop 16px, then slide aside as the shift panel fades in. For users, with three tiles, the shift then slides down and stretches along the bottom while the tiles return to the centre with a small hop. Admins and super admins keep it beside their larger grid. Nothing on the page moves after that.
 - **Rings:** on sign-in pages only, three circles beat from the centre outwards every 4 seconds, each beat sending out a thin fading wave. Animate only `transform` and `opacity`; never blur them live, which makes them twitch. The landing page has no circles at all. Management pages keep still. Also still when reduced motion is requested.
 - **Management pages:** up to 56rem wide, left-aligned: apricot title, underlined tabs, one line of guidance beside the primary button, then rows split by hairlines. Adding or editing replaces the list with a form up to 26rem wide.
 - **Name menu:** initials, name and a three-line icon at the top right, opening a small near-solid indigo menu beneath. Closes on Escape or a click elsewhere.

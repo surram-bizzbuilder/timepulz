@@ -20,10 +20,12 @@ export function HomePage({ access, areas, signIn }: Props) {
   const load = useCallback(() => loadShifts(member), [member, today])
   const { data: shifts, failure, reload } = useLoad(load)
   const root = useRef<HTMLDivElement>(null)
-  const centred = useWelcome(root, signIn, shifts !== null || failure !== null)
+  // Three tiles leave room for the shift along the bottom; admins' larger grid keeps it beside them.
+  const settle = access.access === 'user' ? 'below' : 'side'
+  const arrangement = useWelcome(root, signIn, shifts !== null || failure !== null, settle)
 
   return (
-    <div className="landing" data-centred={centred || undefined} ref={root}>
+    <div className="landing" data-arrangement={arrangement} ref={root}>
       <h1 className="unseen">Home</h1>
       <svg width="0" height="0" className="ink" aria-hidden="true">
         <linearGradient id="area-ink" gradientUnits="userSpaceOnUse" x1="10" y1="4" x2="34" y2="46">
@@ -45,15 +47,12 @@ export function HomePage({ access, areas, signIn }: Props) {
           </li>
         ))}
       </ul>
-      {!centred && (
+      {arrangement !== 'centred' && (
         <section className="shift" aria-label="Your shift">
-          <ShiftPanel
-            company={access.company!.name}
-            now={now}
-            shifts={shifts}
-            failure={failure}
-            onRetry={() => void reload()}
-          />
+          <span className="shift-glass" />
+          <div className="shift-text">
+            <ShiftPanel now={now} shifts={shifts} failure={failure} onRetry={() => void reload()} />
+          </div>
         </section>
       )}
     </div>
