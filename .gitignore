@@ -35,3 +35,6 @@ UI References*/
 .env
 .env.*
 !.env.example
+
+# Practice logins, for this Mac only
+test-accounts.local.txt

@@ -1,0 +1,74 @@
+/* Buttons and checkboxes used on every page. */
+
+.pill-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0 2rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background-color 160ms, box-shadow 160ms;
+  background: linear-gradient(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0) 55%) var(--apricot-400);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 10px 24px -10px rgb(20 22 60 / 0.7);
+  color: var(--indigo-900);
+  font: 600 1rem/1 var(--font-heading);
+}
+
+.pill-button:hover {
+  background-color: var(--apricot-500);
+}
+
+.pill-button:active {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+.pill-button[data-busy] {
+  background-color: var(--apricot-300);
+  cursor: progress;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border: 1px solid var(--glass-field-line);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.07);
+  cursor: pointer;
+}
+
+.check:hover input {
+  border-color: var(--white);
+}
+
+.check input:checked {
+  border-color: var(--apricot-400);
+  background: var(--apricot-400);
+}
+
+.check input:checked::before {
+  content: '';
+  width: 0.375rem;
+  height: 0.6875rem;
+  margin-top: -0.15rem;
+  border: solid var(--indigo-900);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}

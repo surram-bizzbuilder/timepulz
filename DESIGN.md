@@ -101,10 +101,12 @@ Fields have 8px corners, buttons are pills. Soft concentric circles appear only 
 - **Message:** tinted 8px box with a filled icon, for results that concern the whole form.
 - **Area tile:** a 30%-rounded glass square, lit from above and fading towards its lower edge, with a solid apricot icon and a white Montserrat label below. Brightens and lifts 4px on hover.
 - **Rings:** on sign-in pages only, three circles beat from the centre outwards every 4 seconds, each beat sending out a thin fading wave. Animate only `transform` and `opacity`; never blur them live, which makes them twitch. After sign-in the same circles stay still. Also still when reduced motion is requested.
+- **Management pages:** up to 56rem wide, left-aligned: apricot title, underlined tabs, one line of guidance beside the primary button, then rows split by hairlines. Adding or editing replaces the list with a form up to 26rem wide.
 - **Icons:** Phosphor, filled style, for controls. Area icons are drawn for TimePulz in `src/pages/areas.tsx`.
 
 ## Do's and Don'ts
 
 - **Do** take every colour, font and corner from the tokens file.
-- **Don't** put data tables on glass or gradient; use plain light surfaces for them.
+- **Do** put lists and forms on the evenly tinted background (`work` scene in `Backdrop.css`), where text stays readable anywhere on the page.
+- **Don't** put lists on the bare gradient.
 - **Don't** use a second apricot button in the same view.

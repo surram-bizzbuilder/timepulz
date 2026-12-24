@@ -1,9 +1,9 @@
 import { greeting } from '../lib/greeting'
 import { go } from '../lib/route'
 import { useNow } from '../lib/useNow'
-import { areas } from './areas'
+import type { Area } from './areas'
 
-export function HomePage({ name }: { name: string }) {
+export function HomePage({ name, areas }: { name: string; areas: Area[] }) {
   const now = useNow()
   const firstName = name.split(/\s+/)[0]
 
@@ -45,6 +45,21 @@ export function AreaPlaceholder({ name }: { name: string }) {
       <p>This page isn’t built yet.</p>
       <button type="button" className="text-button" onClick={() => go('/')}>
         Back to home
+      </button>
+    </div>
+  )
+}
+
+/** Shown to someone with an account that no company has added yet. */
+export function NoAccess({ email, onRetry }: { email: string; onRetry: () => void }) {
+  return (
+    <div className="placeholder">
+      <h1>Waiting for access</h1>
+      <p>
+        Your account works, but no company has given it access. Ask your company’s admin to add <strong>{email}</strong>.
+      </p>
+      <button type="button" className="text-button" onClick={onRetry}>
+        Check again
       </button>
     </div>
   )

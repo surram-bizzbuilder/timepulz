@@ -44,8 +44,8 @@ export function SignInView({ email, onEmailChange, news, onLeave }: Props) {
     setBusy('email')
     const failure = await signIn(address, password, remember)
     setBusy(null)
-    // On success the session change swaps this view out.
-    if (!failure) return
+    // On success the session change swaps this view out for the landing page.
+    if (!failure) return go('/')
     if (failure.code === 'email_not_confirmed') {
       onEmailChange(address)
       void resendConfirmation(address)
@@ -107,7 +107,7 @@ export function SignInView({ email, onEmailChange, news, onLeave }: Props) {
       />
 
       <div className="form-row">
-        <label className="remember">
+        <label className="check">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
           Remember me
         </label>

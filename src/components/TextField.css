@@ -43,17 +43,17 @@
   border-color: var(--white);
 }
 
-.field-box:has(input:focus) fieldset {
+.field-box:has(:is(input, select):focus) fieldset {
   border-color: var(--apricot-400);
   border-width: 2px;
   background: rgb(255 255 255 / 0.12);
 }
 
-.field:has(input:focus) label {
+.field:has(:is(input, select):focus) label {
   color: var(--apricot-400);
 }
 
-.field input {
+.field :is(input, select) {
   position: relative;
   z-index: 1;
   flex: 1;
@@ -80,7 +80,7 @@
 }
 
 .field[data-invalid] fieldset,
-.field[data-invalid] .field-box:has(input:focus) fieldset {
+.field[data-invalid] .field-box:has(:is(input, select):focus) fieldset {
   border-color: var(--danger-on-glass);
 }
 
@@ -130,4 +130,26 @@
 
 .field-action:focus-visible {
   outline-offset: -3px;
+}
+
+.field select {
+  appearance: none;
+  padding-right: 2.75rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.field select option {
+  background: var(--indigo-900);
+}
+
+.field :disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.field-caret {
+  position: absolute;
+  right: 1.125rem;
+  color: var(--on-glass-soft);
 }

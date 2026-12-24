@@ -35,8 +35,8 @@ const notConnected: Failure = {
   message: 'TimePulz isn’t connected to its database yet.',
 }
 
-export function emailProblem(email: string) {
-  if (!email) return 'Enter your work email.'
+export function emailProblem(email: string, missing = 'Enter your work email.') {
+  if (!email) return missing
   if (!/^\S+@\S+\.\S+$/.test(email)) return 'Enter a full email address, like name@company.com.'
 }
 
@@ -121,8 +121,7 @@ export async function signOut() {
   await supabase?.auth.signOut({ scope: 'local' })
 }
 
-export async function loadProfile(): Promise<{ full_name: string; created_at: string } | null> {
-  if (!supabase) return null
-  const { data } = await supabase.from('profiles').select('full_name, created_at').maybeSingle()
-  return data
+export async function loadName(): Promise<string> {
+  const { data } = await supabase!.from('profiles').select('full_name').maybeSingle()
+  return data?.full_name ?? ''
 }

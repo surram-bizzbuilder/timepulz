@@ -17,8 +17,12 @@ TimePulz is a website for keeping and maintaining timesheets.
 
 ## Capabilities and Constraints
 - Sign-in uses Google, or email and password. Password reset uses an emailed 6-digit code.
-- Anyone can register, and must confirm their email. This replaced the earlier invitation-only plan.
-- Undecided: how people are assigned to a company, how someone in more than one company picks a workspace, the email sender for launch (Gmail is for testing).
+- Anyone can register, and must confirm their email, but an account has no access until a company adds that email.
+- Access levels: the TimePulz owner creates companies and appoints super admins, and can't see a company's other people. Super admins run their company. Admins manage regular users and approve. Users see Scheduling, Timesheets and Punch clock.
+- Each company defines its own positions. A position carries one access level.
+- Approval steps are set per position and per request type (timesheets, time off, schedule changes) by super admins. Each step goes to the nearest person above the requester who holds that position. A super admin covers absences and gaps. Nobody approves their own request. Requests already sent keep the steps they started with.
+- One email belongs to one company for now.
+- Undecided: whether someone can belong to more than one company, the email sender for launch (Gmail is for testing).
 
 ## Brand Commitments
 - Name: TimePulz. The logo is original to this project.

@@ -28,7 +28,7 @@ function Rings() {
  * The circles are drawn twice, crisp and already frosted, and one fades into the other.
  * Blurring them live (`backdrop-filter`) had to be redone every frame and made them twitch.
  */
-export function Backdrop({ scene }: { scene: 'auth' | 'home' }) {
+export function Backdrop({ scene }: { scene: 'auth' | 'home' | 'work' }) {
   return (
     <div className="backdrop" data-scene={scene} aria-hidden="true">
       <div className="rings-crisp">
@@ -39,6 +39,7 @@ export function Backdrop({ scene }: { scene: 'auth' | 'home' }) {
       </div>
       <div className="tint tint-auth" />
       <div className="tint tint-home" />
+      <div className="tint tint-work" />
     </div>
   )
 }

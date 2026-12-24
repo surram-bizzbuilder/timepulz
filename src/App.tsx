@@ -1,14 +1,19 @@
 import type { Session } from '@supabase/supabase-js'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Backdrop } from './components/Backdrop'
-import { loadProfile } from './lib/auth'
+import { loadName, type Failure } from './lib/auth'
+import { loadAccess, type Access } from './lib/company'
+import { LoadState } from './components/Panel'
 import { emailedCode, googleFailed, usePath } from './lib/route'
 import { supabase } from './lib/supabase'
-import { areas } from './pages/areas'
+import { ApprovalsPage } from './pages/ApprovalsPage'
+import { areasFor } from './pages/areas'
 import { AuthLayout } from './pages/AuthLayout'
 import { ConfirmView } from './pages/ConfirmView'
+import { CompaniesPage } from './pages/CompaniesPage'
 import { HomeLayout } from './pages/HomeLayout'
-import { AreaPlaceholder, HomePage } from './pages/HomePage'
+import { AreaPlaceholder, HomePage, NoAccess } from './pages/HomePage'
+import { HrPage } from './pages/HrPage'
 import { RegisterView } from './pages/RegisterView'
 import { ResetView } from './pages/ResetView'
 import { SignInView, type SignInNews } from './pages/SignInView'
@@ -36,28 +41,47 @@ export function App() {
   }, [])
 
   const userId = session?.user.id
-  // Null until loaded, so nobody sees a greeting that changes a moment later.
-  const [name, setName] = useState<string | null>(null)
+  // Null until loaded, so nobody sees a page meant for someone else, even briefly.
+  const [person, setPerson] = useState<{ name: string; access: Access } | null>(null)
+  const [failure, setFailure] = useState<Failure | null>(null)
+
+  const loadPerson = useCallback(async () => {
+    try {
+      const [name, access] = await Promise.all([loadName(), loadAccess()])
+      setPerson({ name, access })
+      setFailure(null)
+    } catch (error) {
+      setFailure(error as Failure)
+    }
+  }, [])
+
   useEffect(() => {
     if (!userId) return
-    let current = true
-    void loadProfile().then((profile) => {
-      if (current) setName(profile?.full_name ?? '')
-    })
-    return () => {
-      current = false
-      setName(null)
+    void loadPerson()
+    // Someone's position can change while they work, so check again when they come back to the tab.
+    const recheck = () => {
+      if (!document.hidden) void loadPerson()
     }
-  }, [userId])
+    document.addEventListener('visibilitychange', recheck)
+    return () => {
+      document.removeEventListener('visibilitychange', recheck)
+      setPerson(null)
+      setFailure(null)
+    }
+  }, [userId, loadPerson])
 
   const resetting = path === '/reset-password'
   const home = Boolean(session) && !resetting
+  const access = person?.access
+  const areas = areasFor(access?.access ?? null)
+  // An area outside someone's access is treated like any unknown address: they land on home.
   const area = areas.find((a) => a.path === path)
+  const working = home && (access?.owner || area?.path === '/hr' || area?.path === '/approvals')
 
   useEffect(() => {
-    const title = home ? (area?.name ?? 'Home') : (titles[path] ?? 'Sign in')
+    const title = home ? (area?.name ?? (access?.owner ? 'Companies' : 'Home')) : (titles[path] ?? 'Sign in')
     document.title = `${title} | TimePulz`
-  }, [home, area, path])
+  }, [home, area, path, access?.owner])
 
   const shared = { email, onEmailChange: setEmail }
 
@@ -68,12 +92,21 @@ export function App() {
     return <SignInView {...shared} news={news} onLeave={() => setNews(null)} />
   }
 
+  function homeView({ name, access }: { name: string; access: Access }) {
+    if (access.owner) return <CompaniesPage />
+    if (!access.access) return <NoAccess email={session?.user.email ?? ''} onRetry={() => void loadPerson()} />
+    if (area?.path === '/hr') return <HrPage access={access} />
+    if (area?.path === '/approvals') return <ApprovalsPage access={access} />
+    if (area) return <AreaPlaceholder name={area.name} />
+    return <HomePage name={name} areas={areas} />
+  }
+
   function page() {
     if (home) {
-      if (name === null) return null
+      if (!person && !failure) return null
       return (
-        <HomeLayout name={name || (session?.user.email ?? '')}>
-          {area ? <AreaPlaceholder name={area.name} /> : <HomePage name={name} />}
+        <HomeLayout name={person?.name || (session?.user.email ?? '')}>
+          {person ? homeView(person) : <LoadState failure={failure} onRetry={() => void loadPerson()} />}
         </HomeLayout>
       )
     }
@@ -83,7 +116,7 @@ export function App() {
 
   return (
     <>
-      <Backdrop scene={home ? 'home' : 'auth'} />
+      <Backdrop scene={working ? 'work' : home ? 'home' : 'auth'} />
       {page()}
     </>
   )

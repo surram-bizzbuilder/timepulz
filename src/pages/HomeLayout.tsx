@@ -23,7 +23,7 @@ export function HomeLayout({ name, children }: { name: string; children: ReactNo
             {initials(name)}
           </span>
           <span className="person-name">{name}</span>
-          <button type="button" className="text-button" onClick={() => void signOut()}>
+          <button type="button" className="text-button" onClick={() => void signOut().then(() => go('/'))}>
             Sign out
           </button>
         </div>

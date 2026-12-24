@@ -164,6 +164,8 @@
   display: grid;
   justify-items: center;
   gap: 0.5rem;
+  max-width: 34rem;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 40rem) {

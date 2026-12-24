@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Access } from '../lib/company'
 import type { AreaPath } from '../lib/route'
 
 export type Area = { path: AreaPath; name: string; icon: ReactNode }
@@ -96,21 +97,27 @@ export const areas: Area[] = [
     ),
   },
   {
-    path: '/premiums',
-    name: 'Premiums',
+    path: '/approvals',
+    name: 'Approvals',
     icon: (
       <>
-        <mask id="cut-coin">
+        <mask id="cut-approvals">
           <rect width="48" height="48" fill="#fff" />
-          <path
-            className="cut"
-            strokeWidth="3"
-            d="M24 13.5v21M29.5 19.3c-.8-1.9-2.8-2.9-5.5-2.9-3.2 0-5.5 1.5-5.5 3.9 0 5.3 11.3 2.2 11.3 7.5 0 2.4-2.5 3.9-5.8 3.9-3 0-5.2-1.2-5.9-3.2"
-          />
+          <path className="cut" strokeWidth="4" d="M16.5 24.5l5.2 5.2L31.5 19.2" />
         </mask>
         <circle className="faint-line" cx="24" cy="24" r="21" />
-        <circle mask="url(#cut-coin)" cx="24" cy="24" r="16" />
+        <circle mask="url(#cut-approvals)" cx="24" cy="24" r="16" />
       </>
     ),
   },
 ]
+
+const forEveryone: AreaPath[] = ['/scheduling', '/timesheets', '/punch-clock']
+const forAdmins: AreaPath[] = [...forEveryone, '/hr', '/approvals']
+
+/** The areas someone may open. Hiding a tile is a courtesy: the database refuses the data regardless. */
+export function areasFor(access: Access['access']): Area[] {
+  if (access === 'super_admin') return areas
+  const allowed = access === 'admin' ? forAdmins : access === 'user' ? forEveryone : []
+  return areas.filter((area) => allowed.includes(area.path))
+}
