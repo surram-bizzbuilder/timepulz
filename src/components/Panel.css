@@ -146,12 +146,21 @@
 .path {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
+  gap: 0.25rem 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.path svg {
-  color: var(--apricot-400);
+.path li + li::before {
+  content: '';
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin: 0 0.75rem 0.125rem 0;
+  border: solid var(--apricot-400);
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
 }
 
 .panel-form {
@@ -173,4 +182,49 @@
 .step-kind {
   width: 15rem;
   max-width: 100%;
+}
+
+.draft {
+  display: grid;
+  gap: 1.375rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem 0 0;
+  list-style: none;
+}
+
+.draft li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+}
+
+.draft-actions {
+  display: flex;
+}
+
+.clear {
+  margin-top: 1.5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--glass-line);
+}
+
+@media (max-width: 40rem) {
+  .draft {
+    gap: 1.75rem;
+  }
+
+  .draft li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .draft li > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  /* An open editor needs the full width; its Done button moves below. */
+  .row-main:has(.panel-form) {
+    flex-basis: 100%;
+  }
 }

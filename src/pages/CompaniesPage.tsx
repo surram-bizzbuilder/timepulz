@@ -3,7 +3,7 @@ import { Notice, type NoticeContent } from '../components/Notice'
 import { LoadState } from '../components/Panel'
 import { TextField } from '../components/TextField'
 import { emailProblem } from '../lib/auth'
-import { addMember, createCompany, loadCompanies, loadMembers, loadPositions, type Company, type Position } from '../lib/company'
+import { addMember, createCompany, loadCompanies, loadMembers, loadPositions, type CompanyRow, type Position } from '../lib/company'
 import { useLoad } from '../lib/useLoad'
 
 const load = async () => {
@@ -15,7 +15,7 @@ const load = async () => {
 export function CompaniesPage() {
   const { data, failure, reload } = useLoad(load)
   // A company to add a super admin to, or 'new' for a new company.
-  const [adding, setAdding] = useState<Company | 'new' | null>(null)
+  const [adding, setAdding] = useState<CompanyRow | 'new' | null>(null)
   const [notice, setNotice] = useState<NoticeContent | null>(null)
 
   function body() {
@@ -50,6 +50,10 @@ export function CompaniesPage() {
             <li key={company.id}>
               <div className="row-main">
                 <strong>{company.name}</strong>
+                <span>
+                  {company.configured_at ? [company.industry, company.line_of_business].filter(Boolean).join(', ') : 'Not set up yet'}
+                  {company.is_test && ' (test)'}
+                </span>
               </div>
               <div className="row-main">
                 {data.members
@@ -89,9 +93,9 @@ export function CompaniesPage() {
   )
 }
 
-type Errors = { name?: string; position?: string; admin?: string; email?: string }
+type Errors = { name?: string; admin?: string; email?: string }
 type FormProps = {
-  company: Company | null
+  company: CompanyRow | null
   position: Position | undefined
   onCancel: () => void
   onSaved: (message: string) => Promise<void>
@@ -99,7 +103,7 @@ type FormProps = {
 
 function CompanyForm({ company, position, onCancel, onSaved }: FormProps) {
   const [name, setName] = useState('')
-  const [title, setTitle] = useState('')
+  const [test, setTest] = useState(false)
   const [admin, setAdmin] = useState('')
   const [email, setEmail] = useState('')
   const [errors, setErrors] = useState<Errors>({})
@@ -112,7 +116,6 @@ function CompanyForm({ company, position, onCancel, onSaved }: FormProps) {
     const address = email.trim().toLowerCase()
     const found: Errors = {
       name: company || name.trim() ? undefined : 'Enter the company’s name.',
-      position: company || title.trim() ? undefined : 'Enter their position, such as Restaurant supervisor.',
       admin: admin.trim() ? undefined : 'Enter their name.',
       email: emailProblem(address, 'Enter their email.'),
     }
@@ -123,7 +126,7 @@ function CompanyForm({ company, position, onCancel, onSaved }: FormProps) {
     setBusy(true)
     const failure = company
       ? await addMember(company.id, { email: address, full_name: admin.trim(), position_id: position!.id, manager_id: null })
-      : await createCompany(name.trim(), title.trim(), admin.trim(), address)
+      : await createCompany(name.trim(), admin.trim(), address, test)
     if (failure) setNotice({ tone: 'error', text: failure.message })
     else await onSaved(`${admin.trim()} can now register with ${address} to run ${company?.name ?? name.trim()}.`)
     setBusy(false)
@@ -160,15 +163,10 @@ function CompanyForm({ company, position, onCancel, onSaved }: FormProps) {
         onChange={(e) => setEmail(e.target.value)}
       />
       {!company && (
-        <TextField
-          label="Their position"
-          maxLength={60}
-          autoComplete="off"
-          hint="For example Restaurant supervisor or Plant head."
-          value={title}
-          error={errors.position}
-          onChange={(e) => setTitle(e.target.value)}
-        />
+        <label className="check">
+          <input type="checkbox" checked={test} onChange={(e) => setTest(e.target.checked)} />
+          Test company: can be cleared and set up again
+        </label>
       )}
       <button type="submit" className="pill-button" data-busy={busy ? '' : undefined}>
         {busy ? 'Saving…' : company ? 'Add super admin' : 'Add company'}

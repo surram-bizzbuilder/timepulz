@@ -1,6 +1,6 @@
-import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, XIcon } from '@phosphor-icons/react'
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { Notice, type NoticeContent } from '../components/Notice'
+import { PathEditor, PathText } from '../components/PathEditor'
 import { SelectField } from '../components/SelectField'
 import {
   kindNames,
@@ -81,15 +81,11 @@ export function StepsTab({ members, positions, steps, onChange }: Props) {
                   </span>
                 )}
               </div>
-              <div className="row-main path">
-                {path.length === 0 &&
-                  (position.access === 'super_admin' ? 'Approved automatically' : 'Any super admin')}
-                {path.map((id, i) => (
-                  <Fragment key={id}>
-                    {i > 0 && <ArrowRightIcon weight="bold" aria-label="then" />}
-                    {nameOf(id)}
-                  </Fragment>
-                ))}
+              <div className="row-main">
+                <PathText
+                  names={path.map(nameOf)}
+                  empty={position.access === 'super_admin' ? 'Approved automatically' : 'Any super admin'}
+                />
               </div>
               <div className="row-actions">
                 <button
@@ -126,14 +122,6 @@ function StepsForm({ position, kind, initial, choices, onCancel, onSaved }: Form
   const [everyKind, setEveryKind] = useState(false)
   const [notice, setNotice] = useState<NoticeContent | null>(null)
   const [busy, setBusy] = useState(false)
-  const unused = choices.filter((c) => !path.includes(c.id))
-
-  function swap(a: number, b: number) {
-    const next = [...path]
-    ;[next[a], next[b]] = [next[b], next[a]]
-    setPath(next)
-  }
-
   async function handleSave() {
     if (busy) return
     setBusy(true)
@@ -156,39 +144,7 @@ function StepsForm({ position, kind, initial, choices, onCancel, onSaved }: Form
             : 'No steps yet: any super admin can approve.'}
         </p>
       )}
-      {path.map((id, i) => (
-        <div className="step-row" key={id}>
-          <SelectField
-            label={`Step ${i + 1}`}
-            value={id}
-            onChange={(e) => setPath(path.map((p, j) => (j === i ? e.target.value : p)))}
-          >
-            {choices
-              .filter((c) => c.id === id || !path.includes(c.id))
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-          </SelectField>
-          <button type="button" className="icon-button" aria-label={`Move step ${i + 1} earlier`} disabled={i === 0} onClick={() => swap(i, i - 1)}>
-            <ArrowUpIcon weight="bold" />
-          </button>
-          <button type="button" className="icon-button" aria-label={`Move step ${i + 1} later`} disabled={i === path.length - 1} onClick={() => swap(i, i + 1)}>
-            <ArrowDownIcon weight="bold" />
-          </button>
-          <button type="button" className="icon-button" aria-label={`Remove step ${i + 1}`} onClick={() => setPath(path.filter((_, j) => j !== i))}>
-            <XIcon weight="bold" />
-          </button>
-        </div>
-      ))}
-      {unused.length > 0 && path.length < 10 && (
-        <div>
-          <button type="button" className="text-button" onClick={() => setPath([...path, unused[0].id])}>
-            Add a step
-          </button>
-        </div>
-      )}
+      <PathEditor path={path} choices={choices} onChange={setPath} />
       <label className="check">
         <input type="checkbox" checked={everyKind} onChange={(e) => setEveryKind(e.target.checked)} />
         Use for timesheets, time off and schedule changes

@@ -41,6 +41,12 @@ select {
   cursor: pointer;
 }
 
+.back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .text-button:hover {
   text-decoration: underline;
   text-underline-offset: 0.25em;

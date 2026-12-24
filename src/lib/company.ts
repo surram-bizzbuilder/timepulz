@@ -1,11 +1,22 @@
 import type { PostgrestError } from '@supabase/supabase-js'
 import type { Failure, Result } from './auth'
+import type { DraftPosition } from './industries'
 import { supabase } from './supabase'
 
 export type AccessLevel = 'user' | 'admin' | 'super_admin'
 export type RequestKind = 'timesheet' | 'time_off' | 'schedule_change'
 
-export type Company = { id: string; name: string }
+export type Company = {
+  id: string
+  name: string
+  industry: string | null
+  line_of_business: string | null
+  /** False until a super admin has finished the first-time setup. */
+  configured: boolean
+  is_test: boolean
+}
+/** A company as the TimePulz owner sees it. */
+export type CompanyRow = Omit<Company, 'configured'> & { configured_at: string | null }
 export type Position = { id: string; company_id: string; name: string; access: AccessLevel; rank: number }
 export type Member = {
   id: string
@@ -57,6 +68,12 @@ const messages: Record<string, string> = {
   manager_loop: 'That would make two people each other’s manager. Choose someone else.',
   approver_not_allowed: 'Only positions with admin or super admin access can approve.',
   email_in_use_by_account: 'This person has already joined, so their email can’t be changed here.',
+  already_set_up: 'This company is already set up. Reload the page to see it.',
+  hierarchy_size: 'A hierarchy needs between 2 and 30 positions.',
+  needs_super_admin: 'At least one position needs super admin access.',
+  needs_user: 'At least one position needs user access, for regular employees.',
+  not_a_test_company: 'Only a test company can be cleared.',
+  wrong_name: 'That doesn’t match the company’s name.',
   already_decided: 'Someone has already decided this request.',
   not_allowed: 'You don’t have access to do that.',
 }
@@ -97,7 +114,10 @@ async function write(reply: Reply<unknown>): Promise<Result> {
 const db = () => supabase!
 
 export const loadAccess = () => read<Access>(db().rpc('my_access'))
-export const loadCompanies = () => read<Company[]>(db().from('companies').select('id, name').order('name'))
+export const loadCompanies = () => 
+  read<CompanyRow[]>(
+    db().from('companies').select('id, name, industry, line_of_business, configured_at, is_test').order('name'),
+  )
 export const loadPositions = () =>
   read<Position[]>(db().from('positions').select('id, company_id, name, access, rank').order('rank').order('name'))
 export const loadMembers = () =>
@@ -122,10 +142,33 @@ export const loadPendingSteps = () =>
     db().from('approval_request_steps').select('request_id, step, approver_position, approver_id').eq('status', 'pending'),
   )
 
-export const createCompany = (name: string, position: string, adminName: string, adminEmail: string) =>
+// The super admin names their own position during setup.
+export const createCompany = (name: string, adminName: string, adminEmail: string, test: boolean) =>
   write(
-    db().rpc('create_company', { p_name: name, p_position: position, p_admin_name: adminName, p_admin_email: adminEmail }),
+    db().rpc('create_company', {
+      p_name: name,
+      p_position: 'Super admin',
+      p_admin_name: adminName,
+      p_admin_email: adminEmail,
+      p_test: test,
+    }),
   )
+
+export const setUpCompany = (industry: string, line: string, draft: DraftPosition[]) =>
+  write(
+    db().rpc('set_up_company', {
+      p_industry: industry,
+      p_line: line,
+      p_positions: draft.map((p) => ({
+        name: p.name.trim(),
+        access: p.access,
+        approvers: p.approvers.map((id) => draft.findIndex((other) => other.id === id)),
+      })),
+    }),
+  )
+export const setBusiness = (industry: string, line: string) =>
+  write(db().rpc('set_business', { p_industry: industry, p_line: line }))
+export const clearCompany = (confirm: string) => write(db().rpc('clear_company', { p_confirm: confirm }))
 
 export type MemberFields = { email: string; full_name: string; position_id: string; manager_id: string | null }
 export const addMember = (company_id: string, fields: MemberFields) =>

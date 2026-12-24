@@ -1,3 +1,4 @@
+import { BackHome } from '../components/BackHome'
 import { greeting } from '../lib/greeting'
 import { go } from '../lib/route'
 import { useNow } from '../lib/useNow'
@@ -43,9 +44,7 @@ export function AreaPlaceholder({ name }: { name: string }) {
     <div className="placeholder">
       <h1>{name}</h1>
       <p>This page isn’t built yet.</p>
-      <button type="button" className="text-button" onClick={() => go('/')}>
-        Back to home
-      </button>
+      <BackHome />
     </div>
   )
 }
@@ -58,6 +57,19 @@ export function NoAccess({ email, onRetry }: { email: string; onRetry: () => voi
       <p>
         Your account works, but no company has given it access. Ask your company’s admin to add <strong>{email}</strong>.
       </p>
+      <button type="button" className="text-button" onClick={onRetry}>
+        Check again
+      </button>
+    </div>
+  )
+}
+
+/** Shown to a company's people while their super admin sets it up. */
+export function BeingSetUp({ company, onRetry }: { company: string; onRetry: () => void }) {
+  return (
+    <div className="placeholder">
+      <h1>{company} is being set up</h1>
+      <p>Your super admin is choosing how the company works in TimePulz. Check back soon.</p>
       <button type="button" className="text-button" onClick={onRetry}>
         Check again
       </button>

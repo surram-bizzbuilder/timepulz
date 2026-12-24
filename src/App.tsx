@@ -4,7 +4,7 @@ import { Backdrop } from './components/Backdrop'
 import { loadName, type Failure } from './lib/auth'
 import { loadAccess, type Access } from './lib/company'
 import { LoadState } from './components/Panel'
-import { emailedCode, googleFailed, usePath } from './lib/route'
+import { emailedCode, go, googleFailed, usePath } from './lib/route'
 import { supabase } from './lib/supabase'
 import { ApprovalsPage } from './pages/ApprovalsPage'
 import { areasFor } from './pages/areas'
@@ -12,10 +12,11 @@ import { AuthLayout } from './pages/AuthLayout'
 import { ConfirmView } from './pages/ConfirmView'
 import { CompaniesPage } from './pages/CompaniesPage'
 import { HomeLayout } from './pages/HomeLayout'
-import { AreaPlaceholder, HomePage, NoAccess } from './pages/HomePage'
+import { AreaPlaceholder, BeingSetUp, HomePage, NoAccess } from './pages/HomePage'
 import { HrPage } from './pages/HrPage'
 import { RegisterView } from './pages/RegisterView'
 import { ResetView } from './pages/ResetView'
+import { SetupPage } from './pages/SetupPage'
 import { SignInView, type SignInNews } from './pages/SignInView'
 
 const titles: Record<string, string> = {
@@ -76,12 +77,13 @@ export function App() {
   const areas = areasFor(access?.access ?? null)
   // An area outside someone's access is treated like any unknown address: they land on home.
   const area = areas.find((a) => a.path === path)
-  const working = home && (access?.owner || area?.path === '/hr' || area?.path === '/approvals')
+  const settingUp = access?.access === 'super_admin' && !access.company?.configured
+  const working = home && (access?.owner || settingUp || area?.path === '/hr' || area?.path === '/approvals')
 
   useEffect(() => {
-    const title = home ? (area?.name ?? (access?.owner ? 'Companies' : 'Home')) : (titles[path] ?? 'Sign in')
+    const title = home ? access?.owner ? 'Companies' : settingUp ? 'Set up' : (area?.name ?? 'Home') : (titles[path] ?? 'Sign in')
     document.title = `${title} | TimePulz`
-  }, [home, area, path, access?.owner])
+  }, [home, area, path, access?.owner, settingUp])
 
   const shared = { email, onEmailChange: setEmail }
 
@@ -95,7 +97,21 @@ export function App() {
   function homeView({ name, access }: { name: string; access: Access }) {
     if (access.owner) return <CompaniesPage />
     if (!access.access) return <NoAccess email={session?.user.email ?? ''} onRetry={() => void loadPerson()} />
-    if (area?.path === '/hr') return <HrPage access={access} />
+    if (!access.company?.configured) {
+      if (access.access !== 'super_admin') {
+        return <BeingSetUp company={access.company?.name ?? ''} onRetry={() => void loadPerson()} />
+      }
+      return (
+        <SetupPage
+          company={access.company!}
+          onDone={async () => {
+            await loadPerson()
+            go('/')
+          }}
+        />
+      )
+    }
+    if (area?.path === '/hr') return <HrPage access={access} onCompanyChange={loadPerson} />
     if (area?.path === '/approvals') return <ApprovalsPage access={access} />
     if (area) return <AreaPlaceholder name={area.name} />
     return <HomePage name={name} areas={areas} />

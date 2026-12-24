@@ -37,7 +37,7 @@ Netlify rebuilds the live site on every push to `main`. Build steps and security
 
 ## Pages
 
-Sign-in, registration, password reset, and a home dashboard whose tiles depend on the person's access. HR (people and positions) and Approvals (waiting requests and approval steps) work; the other areas are placeholders. The TimePulz owner sees Companies instead.
+Sign-in, registration, password reset, and a home dashboard whose tiles depend on the person's access. A new company goes through a three-step setup first. HR (people, positions and business details) and Approvals (waiting requests and approval steps) work; the other areas are placeholders. The TimePulz owner sees Companies instead.
 
 ## Design
 

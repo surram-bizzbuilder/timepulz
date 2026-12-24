@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Failure } from '../lib/auth'
-import { go } from '../lib/route'
+import { BackHome } from './BackHome'
 import { Notice } from './Notice'
 import './Panel.css'
 
@@ -8,9 +8,7 @@ import './Panel.css'
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="panel">
-      <button type="button" className="text-button" onClick={() => go('/')}>
-        Back to home
-      </button>
+      <BackHome />
       <h1>{title}</h1>
       {children}
     </div>
