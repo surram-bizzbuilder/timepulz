@@ -1,6 +1,6 @@
 # TimePulz
 
-A website for maintaining timesheets. Built with React, TypeScript and Vite, with Supabase for accounts and data.
+A website for maintaining timesheets, live at https://timepulz.netlify.app. Built with React, TypeScript and Vite, with Supabase for accounts and data.
 
 ```bash
 npm install
@@ -27,7 +27,11 @@ npx supabase config push
 - Codes have 6 digits, work once, and expire after 10 minutes. Attempts are rate limited. A password reset signs out every device.
 - Secrets live only in `supabase/.env`, which git ignores. Values starting with `VITE_` are visible to every visitor.
 
-Before launch: move from Gmail to a business email sender, add a CAPTCHA, turn on leaked-password checks, serve over HTTPS with `Strict-Transport-Security` and `frame-ancestors 'none'` headers, and add the live address to `supabase/config.jsonc`.
+Before launch: move from Gmail to a business email sender, add a CAPTCHA, turn on leaked-password checks, publish the Google sign-in app, limit who can register, and remove the `localhost` address from `supabase/config.jsonc`.
+
+## Hosting
+
+Netlify rebuilds the live site on every push to `main`. Build steps and security headers are in `netlify.toml`.
 
 ## Pages
 

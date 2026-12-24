@@ -7,9 +7,10 @@
 
   "auth": {
     "enabled": true,
-    "site_url": "http://localhost:5173",
-    // Exact addresses only. Add the live site here at launch.
-    "additional_redirect_urls": ["http://localhost:5173/"],
+    // The live site. Buttons in emails open this address.
+    "site_url": "https://timepulz.netlify.app",
+    // Exact addresses only. localhost is for development on this Mac.
+    "additional_redirect_urls": ["https://timepulz.netlify.app/", "http://localhost:5173/"],
     "jwt_expiry": 3600,
     "enable_refresh_token_rotation": true,
     "refresh_token_reuse_interval": 10,
