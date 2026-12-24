@@ -80,6 +80,8 @@ export function App() {
   const settingUp = access?.access === 'super_admin' && !access.company?.configured
   const working = home && (access?.owner || settingUp || area?.path === '/hr' || area?.path === '/approvals')
 
+  const undecided = !resetting && (session === undefined || (home && !person && !failure))
+
   useEffect(() => {
     const title = home ? access?.owner ? 'Companies' : settingUp ? 'Set up' : (area?.name ?? 'Home') : (titles[path] ?? 'Sign in')
     document.title = `${title} | TimePulz`
@@ -94,7 +96,7 @@ export function App() {
     return <SignInView {...shared} news={news} onLeave={() => setNews(null)} />
   }
 
-  function homeView({ name, access }: { name: string; access: Access }) {
+  function homeView(access: Access) {
     if (access.owner) return <CompaniesPage />
     if (!access.access) return <NoAccess email={session?.user.email ?? ''} onRetry={() => void loadPerson()} />
     if (!access.company?.configured) {
@@ -114,7 +116,7 @@ export function App() {
     if (area?.path === '/hr') return <HrPage access={access} onCompanyChange={loadPerson} />
     if (area?.path === '/approvals') return <ApprovalsPage access={access} />
     if (area) return <AreaPlaceholder name={area.name} />
-    return <HomePage name={name} areas={areas} />
+    return <HomePage access={access} areas={areas} signIn={session?.user.last_sign_in_at ?? ''} />
   }
 
   function page() {
@@ -122,7 +124,7 @@ export function App() {
       if (!person && !failure) return null
       return (
         <HomeLayout name={person?.name || (session?.user.email ?? '')}>
-          {person ? homeView(person) : <LoadState failure={failure} onRetry={() => void loadPerson()} />}
+          {person ? homeView(person.access) : <LoadState failure={failure} onRetry={() => void loadPerson()} />}
         </HomeLayout>
       )
     }
@@ -132,7 +134,8 @@ export function App() {
 
   return (
     <>
-      <Backdrop scene={working ? 'work' : home ? 'home' : 'auth'} />
+      {/* No circles until it's known which page this is, so the wrong ones never flash by. */}
+      <Backdrop scene={undecided ? null : working ? 'work' : home ? 'home' : 'auth'} />
       {page()}
     </>
   )

@@ -79,7 +79,7 @@ Montserrat for headings, buttons, the logo and the clock. Rubik for everything p
 
 The gradient fills the window on every page and stays in place between them. On sign-in pages: clock on the left, form (up to 25rem) on the right. Below 52rem the clock moves above the form. Forms leave 1.375rem between groups.
 
-The home page centres a greeting over a grid of six area tiles: three across, two below 40rem.
+The landing page holds only the tiles and today's shift, side by side: tiles three across, two below 40rem. Below 60rem the shift sits above them.
 
 ## Elevation & Depth
 
@@ -100,7 +100,9 @@ Fields have 8px corners, buttons are pills. Soft concentric circles appear only 
 - **Text field:** outlined, with the label in a notch on the top edge. Apricot on focus; pink with a message underneath on error.
 - **Message:** tinted 8px box with a filled icon, for results that concern the whole form.
 - **Area tile:** a 30%-rounded glass square, lit from above and fading towards its lower edge, with a solid apricot icon and a white Montserrat label below. Brightens and lifts 4px on hover.
-- **Rings:** on sign-in pages only, three circles beat from the centre outwards every 4 seconds, each beat sending out a thin fading wave. Animate only `transform` and `opacity`; never blur them live, which makes them twitch. After sign-in the same circles stay still. Also still when reduced motion is requested.
+- **Shift panel:** glass with 28px corners and no border, lit from the top left and gone before the far side. One sentence, with the hours in large apricot Montserrat.
+- **Arrival:** once per sign-in, the tiles rest in the centre for a second, hop 16px, then slide aside as the shift panel fades in. Nothing on the page moves after that.
+- **Rings:** on sign-in pages only, three circles beat from the centre outwards every 4 seconds, each beat sending out a thin fading wave. Animate only `transform` and `opacity`; never blur them live, which makes them twitch. The landing page has no circles at all. Management pages keep still. Also still when reduced motion is requested.
 - **Management pages:** up to 56rem wide, left-aligned: apricot title, underlined tabs, one line of guidance beside the primary button, then rows split by hairlines. Adding or editing replaces the list with a form up to 26rem wide.
 - **Name menu:** initials, name and a three-line icon at the top right, opening a small near-solid indigo menu beneath. Closes on Escape or a click elsewhere.
 - **Back link:** left arrow and "Back to home" above the page title.

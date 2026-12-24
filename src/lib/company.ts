@@ -1,6 +1,7 @@
 import type { PostgrestError } from '@supabase/supabase-js'
 import type { Failure, Result } from './auth'
 import type { DraftPosition } from './industries'
+import { startOfToday, type Shift } from './shifts'
 import { supabase } from './supabase'
 
 export type AccessLevel = 'user' | 'admin' | 'super_admin'
@@ -126,6 +127,17 @@ export const loadMembers = () =>
       .from('members')
       .select('id, company_id, user_id, email, full_name, position_id, manager_id, active, locked')
       .order('full_name'),
+  )
+/** Someone's own shifts, from today on. */
+export const loadShifts = (member: string) =>
+  read<Shift[]>(
+    db()
+      .from('shifts')
+      .select('starts_at, ends_at')
+      .eq('member_id', member)
+      .gte('ends_at', startOfToday().toISOString())
+      .order('starts_at')
+      .limit(10),
   )
 export const loadSteps = () =>
   read<Step[]>(db().from('approval_steps').select('position_id, kind, step, approver_position_id').order('step'))

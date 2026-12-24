@@ -1,19 +1,30 @@
+import { useCallback, useRef } from 'react'
 import { BackHome } from '../components/BackHome'
-import { greeting } from '../lib/greeting'
+import { loadShifts, type Access } from '../lib/company'
 import { go } from '../lib/route'
+import { useLoad } from '../lib/useLoad'
 import { useNow } from '../lib/useNow'
+import { useWelcome } from '../lib/useWelcome'
 import type { Area } from './areas'
+import { ShiftPanel } from './ShiftPanel'
 
-export function HomePage({ name, areas }: { name: string; areas: Area[] }) {
+type Props = { access: Access; areas: Area[]; signIn: string }
+
+/** Tiles for what someone may open, beside their shift for today. */
+export function HomePage({ access, areas, signIn }: Props) {
   const now = useNow()
-  const firstName = name.split(/\s+/)[0]
+  const today = now.toDateString()
+  const member = access.member_id!
+  // A new day changes `load`, which fetches the shifts again.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const load = useCallback(() => loadShifts(member), [member, today])
+  const { data: shifts, failure, reload } = useLoad(load)
+  const root = useRef<HTMLDivElement>(null)
+  const centred = useWelcome(root, signIn, shifts !== null || failure !== null)
 
   return (
-    <>
-      <h1>
-        {greeting(now.getHours())}
-        {firstName && `, ${firstName}`}
-      </h1>
+    <div className="landing" data-centred={centred || undefined} ref={root}>
+      <h1 className="unseen">Home</h1>
       <svg width="0" height="0" className="ink" aria-hidden="true">
         <linearGradient id="area-ink" gradientUnits="userSpaceOnUse" x1="10" y1="4" x2="34" y2="46">
           <stop offset="0.35" stopColor="var(--apricot-400)" />
@@ -34,7 +45,18 @@ export function HomePage({ name, areas }: { name: string; areas: Area[] }) {
           </li>
         ))}
       </ul>
-    </>
+      {!centred && (
+        <section className="shift" aria-label="Your shift">
+          <ShiftPanel
+            company={access.company!.name}
+            now={now}
+            shifts={shifts}
+            failure={failure}
+            onRetry={() => void reload()}
+          />
+        </section>
+      )}
+    </div>
   )
 }
 

@@ -53,7 +53,6 @@
 }
 
 [data-scene='auth'] .rings-moving,
-[data-scene='home'] .rings-still,
 [data-scene='work'] .rings-still {
   opacity: 1;
   visibility: visible;
