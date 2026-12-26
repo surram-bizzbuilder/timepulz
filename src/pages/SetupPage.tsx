@@ -2,40 +2,43 @@ import { ArrowDownIcon, ArrowUpIcon, XIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { BusinessFields } from '../components/BusinessFields'
 import { Notice } from '../components/Notice'
-import { PathEditor, PathText } from '../components/PathEditor'
 import '../components/Panel.css'
 import { SelectField } from '../components/SelectField'
 import { TextField } from '../components/TextField'
 import { accessNames, setUpCompany, type AccessLevel, type Company } from '../lib/company'
-import { draftFor, withDefaultApprovers, type DraftPosition } from '../lib/industries'
+import { draftFor, newLevel, type DraftLevel } from '../lib/industries'
 
-function hierarchyProblem(draft: DraftPosition[]) {
-  const names = draft.map((p) => p.name.trim().toLowerCase())
+const countOf = (draft: DraftLevel[]) => draft.reduce((sum, level) => sum + level.positions.length, 0)
+
+function hierarchyProblem(draft: DraftLevel[]) {
+  const names = draft.flatMap((level) => level.positions.map((p) => p.name.trim().toLowerCase()))
   if (names.some((name) => !name)) return 'Give every position a name.'
   if (new Set(names).size < names.length) return 'Two positions have the same name. Rename one of them.'
-  if (!draft.some((p) => p.access === 'super_admin')) return 'At least one position needs super admin access.'
-  if (!draft.some((p) => p.access === 'user')) return 'At least one position needs user access, for regular employees.'
+  if (!draft.some((level) => level.access === 'super_admin')) return 'At least one level needs super admin access.'
+  if (!draft.some((level) => level.access === 'user')) return 'At least one level needs user access, for regular employees.'
 }
 
-/** First-time setup: what the business is, who works there, and who approves. */
+/** First-time setup: what the business is, and its general hierarchy. People are placed on the chart afterwards. */
 export function SetupPage({ company, onDone }: { company: Company; onDone: () => Promise<void> }) {
-  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [step, setStep] = useState<1 | 2>(1)
+  const [name, setName] = useState(company.name)
   const [industry, setIndustry] = useState('')
   const [line, setLine] = useState('')
-  const [draft, setDraft] = useState<DraftPosition[]>([])
+  const [draft, setDraft] = useState<DraftLevel[]>([])
   // The business the draft was made for, so going back and forth keeps the person's edits.
   const [draftedFor, setDraftedFor] = useState('')
-  const [errors, setErrors] = useState<{ industry?: string; line?: string }>({})
+  const [errors, setErrors] = useState<{ name?: string; industry?: string; line?: string }>({})
   const [problem, setProblem] = useState<string>()
   const [busy, setBusy] = useState(false)
 
   function toHierarchy() {
     const found = {
+      name: name.trim() ? undefined : 'Enter your business name.',
       industry: industry.trim() ? undefined : 'Choose or enter your kind of business.',
       line: !industry.trim() || line.trim() ? undefined : 'Choose or enter your line of business.',
     }
     setErrors(found)
-    if (found.industry || found.line) return
+    if (found.name || found.industry || found.line) return
     if (draftedFor !== industry) {
       setDraft(draftFor(industry))
       setDraftedFor(industry)
@@ -43,16 +46,12 @@ export function SetupPage({ company, onDone }: { company: Company; onDone: () =>
     setStep(2)
   }
 
-  function toApprovals() {
+  async function finish() {
     const found = hierarchyProblem(draft)
     setProblem(found)
-    if (!found) setStep(3)
-  }
-
-  async function finish() {
-    if (busy) return
+    if (busy || found) return
     setBusy(true)
-    const failure = await setUpCompany(industry, line, draft)
+    const failure = await setUpCompany(name, industry, line, draft)
     if (failure) setProblem(failure.message)
     else await onDone()
     setBusy(false)
@@ -60,8 +59,8 @@ export function SetupPage({ company, onDone }: { company: Company; onDone: () =>
 
   return (
     <div className="panel">
-      <h1>Set up {company.name}</h1>
-      <p className="panel-empty">Step {step} of 3</p>
+      <h1>Set up {name.trim() || 'your business'}</h1>
+      <p className="panel-empty">Step {step} of 2</p>
       {step === 1 && (
         <form
           className="panel-form"
@@ -73,6 +72,17 @@ export function SetupPage({ company, onDone }: { company: Company; onDone: () =>
         >
           <h2>What does your company do?</h2>
           <p className="panel-empty">We’ll suggest a hierarchy to start from. You can change all of it.</p>
+          <TextField
+            label="Business name"
+            maxLength={100}
+            autoComplete="organization"
+            value={name}
+            error={errors.name}
+            onChange={(e) => {
+              setName(e.target.value)
+              setErrors({ ...errors, name: undefined })
+            }}
+          />
           <BusinessFields
             industry={industry}
             line={line}
@@ -90,62 +100,43 @@ export function SetupPage({ company, onDone }: { company: Company; onDone: () =>
       )}
       {step === 2 && (
         <>
-          <h2>Who works there?</h2>
+          <h2>What is your general hierarchy?</h2>
           <p className="panel-empty">
-            List positions from the top down. Users record their time, admins also manage them and approve, and super
-            admins control everything.
+            List your levels from the top down. Positions that sit side by side, such as wait staff and bus staff, share a
+            level. Next, you’ll place people on the chart.
           </p>
           <HierarchyEditor
             draft={draft}
-            // Approvers follow the hierarchy until the person reaches the approvals step.
             onChange={(next) => {
-              setDraft(withDefaultApprovers(next))
+              setDraft(next)
               setProblem(undefined)
             }}
           />
           <Notice notice={problem ? { tone: 'error', text: problem } : null} />
-          <StepButtons next="Continue" onNext={toApprovals} onBack={() => setStep(1)} />
-        </>
-      )}
-      {step === 3 && (
-        <>
-          <h2>Who approves?</h2>
-          <p className="panel-empty">
-            These steps start out the same for timesheets, time off and schedule changes. You can set them apart later in
-            Approvals.
-          </p>
-          <DraftApprovals draft={draft} onChange={setDraft} />
-          <Notice notice={problem ? { tone: 'error', text: problem } : null} />
-          <StepButtons
-            next={busy ? 'Setting up…' : 'Finish setup'}
-            onNext={() => void finish()}
-            onBack={() => {
-              setProblem(undefined)
-              setStep(2)
-            }}
-          />
+          <div className="row-actions">
+            <button type="button" className="pill-button" onClick={() => void finish()}>
+              {busy ? 'Setting up…' : 'Create my chart'}
+            </button>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setProblem(undefined)
+                setStep(1)
+              }}
+            >
+              Back
+            </button>
+          </div>
         </>
       )}
     </div>
   )
 }
 
-function StepButtons({ next, onNext, onBack }: { next: string; onNext: () => void; onBack: () => void }) {
-  return (
-    <div className="row-actions">
-      <button type="button" className="pill-button" onClick={onNext}>
-        {next}
-      </button>
-      <button type="button" className="text-button" onClick={onBack}>
-        Back
-      </button>
-    </div>
-  )
-}
-
-function HierarchyEditor({ draft, onChange }: { draft: DraftPosition[]; onChange: (draft: DraftPosition[]) => void }) {
-  const edit = (id: string, fields: Partial<DraftPosition>) =>
-    onChange(draft.map((p) => (p.id === id ? { ...p, ...fields } : p)))
+function HierarchyEditor({ draft, onChange }: { draft: DraftLevel[]; onChange: (draft: DraftLevel[]) => void }) {
+  const edit = (id: string, fields: Partial<DraftLevel>) =>
+    onChange(draft.map((level) => (level.id === id ? { ...level, ...fields } : level)))
 
   function move(from: number, to: number) {
     const next = [...draft]
@@ -156,93 +147,75 @@ function HierarchyEditor({ draft, onChange }: { draft: DraftPosition[]; onChange
   return (
     <>
       <ol className="draft">
-        {draft.map((position, i) => (
-          <li key={position.id}>
-            <TextField
-              label="Position"
-              maxLength={60}
-              autoComplete="off"
-              value={position.name}
-              onChange={(e) => edit(position.id, { name: e.target.value })}
-            />
+        {draft.map((level, i) => (
+          <li key={level.id}>
+            <div className="draft-names">
+              {level.positions.map((position, n) => (
+                <TextField
+                  key={position.id}
+                  label={n === 0 ? `Level ${i + 1}` : 'Side by side with it'}
+                  maxLength={60}
+                  autoComplete="off"
+                  value={position.name}
+                  onChange={(e) =>
+                    edit(level.id, {
+                      positions: level.positions.map((p) => (p.id === position.id ? { ...p, name: e.target.value } : p)),
+                    })
+                  }
+                  action={
+                    level.positions.length > 1 && (
+                      <button
+                        type="button"
+                        className="field-action"
+                        aria-label={`Remove ${position.name || 'position'}`}
+                        onClick={() => edit(level.id, { positions: level.positions.filter((p) => p.id !== position.id) })}
+                      >
+                        <XIcon weight="bold" />
+                      </button>
+                    )
+                  }
+                />
+              ))}
+              {countOf(draft) < 30 && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => edit(level.id, { positions: [...level.positions, { id: crypto.randomUUID(), name: '' }] })}
+                >
+                  Add a position beside {level.positions[0].name || 'it'}
+                </button>
+              )}
+            </div>
             <SelectField
               label="Access"
-              value={position.access}
-              onChange={(e) => edit(position.id, { access: e.target.value as AccessLevel })}
+              value={level.access}
+              onChange={(e) => edit(level.id, { access: e.target.value as AccessLevel })}
             >
-              {(Object.keys(accessNames) as AccessLevel[]).map((level) => (
-                <option key={level} value={level}>
-                  {accessNames[level]}
+              {(Object.keys(accessNames) as AccessLevel[]).map((access) => (
+                <option key={access} value={access}>
+                  {accessNames[access]}
                 </option>
               ))}
             </SelectField>
             <div className="draft-actions">
-              <button type="button" className="icon-button" aria-label={`Move ${position.name} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>
+              <button type="button" className="icon-button" aria-label={`Move level ${i + 1} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>
                 <ArrowUpIcon weight="bold" />
               </button>
-              <button type="button" className="icon-button" aria-label={`Move ${position.name} down`} disabled={i === draft.length - 1} onClick={() => move(i, i + 1)}>
+              <button type="button" className="icon-button" aria-label={`Move level ${i + 1} down`} disabled={i === draft.length - 1} onClick={() => move(i, i + 1)}>
                 <ArrowDownIcon weight="bold" />
               </button>
-              <button type="button" className="icon-button" aria-label={`Remove ${position.name}`} disabled={draft.length <= 2} onClick={() => onChange(draft.filter((p) => p.id !== position.id))}>
+              <button type="button" className="icon-button" aria-label={`Remove level ${i + 1}`} disabled={draft.length <= 2} onClick={() => onChange(draft.filter((l) => l.id !== level.id))}>
                 <XIcon weight="bold" />
               </button>
             </div>
           </li>
         ))}
       </ol>
-      {draft.length < 30 && (
-        <button
-          type="button"
-          className="text-button"
-          onClick={() => onChange([...draft, { id: crypto.randomUUID(), name: '', access: 'user', approvers: [] }])}
-        >
-          Add a position
+      {countOf(draft) < 30 && (
+        <button type="button" className="text-button" onClick={() => onChange([...draft, newLevel('user')])}>
+          Add a level below
         </button>
       )}
     </>
-  )
-}
-
-function DraftApprovals({ draft, onChange }: { draft: DraftPosition[]; onChange: (draft: DraftPosition[]) => void }) {
-  const [openId, setOpenId] = useState<string | null>(null)
-  const nameOf = (id: string) => draft.find((p) => p.id === id)?.name ?? ''
-
-  return (
-    <ul className="rows">
-      {/* Regular employees first: theirs are the requests that matter most. */}
-      {[...draft].reverse().map((position) => (
-        <li key={position.id}>
-          <div className="row-main">
-            <strong>{position.name}</strong>
-          </div>
-          <div className="row-main">
-            {openId === position.id ? (
-              <div className="panel-form">
-                <PathEditor
-                  path={position.approvers}
-                  choices={draft.filter((p) => p.access !== 'user' && p.id !== position.id)}
-                  onChange={(approvers) => onChange(draft.map((p) => (p.id === position.id ? { ...p, approvers } : p)))}
-                />
-              </div>
-            ) : (
-              <PathText
-                names={position.approvers.map(nameOf)}
-                empty={position.access === 'super_admin' ? 'Approved automatically' : 'Any super admin'}
-              />
-            )}
-          </div>
-          <div className="row-actions">
-            <button
-              type="button"
-              className="text-button"
-              aria-label={openId === position.id ? `Done with ${position.name}` : `Change steps for ${position.name}`}
-              onClick={() => setOpenId(openId === position.id ? null : position.id)}
-            >
-              {openId === position.id ? 'Done' : 'Change'}
-            </button>
-          </div>
-        </li>
-      ))}
-    </ul>
   )
 }

@@ -5,9 +5,10 @@ import { TextField } from '../components/TextField'
 import { clearCompany, setBusiness, type Company } from '../lib/company'
 
 export function BusinessTab({ company, onChange }: { company: Company; onChange: () => Promise<void> }) {
+  const [name, setName] = useState(company.name)
   const [industry, setIndustry] = useState(company.industry ?? '')
   const [line, setLine] = useState(company.line_of_business ?? '')
-  const [errors, setErrors] = useState<{ industry?: string; line?: string }>({})
+  const [errors, setErrors] = useState<{ name?: string; industry?: string; line?: string }>({})
   const [notice, setNotice] = useState<NoticeContent | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -15,14 +16,15 @@ export function BusinessTab({ company, onChange }: { company: Company; onChange:
     event.preventDefault()
     if (busy) return
     const found = {
+      name: name.trim() ? undefined : 'Enter your business name.',
       industry: industry.trim() ? undefined : 'Choose or enter your kind of business.',
       line: !industry.trim() || line.trim() ? undefined : 'Choose or enter your line of business.',
     }
     setErrors(found)
     setNotice(null)
-    if (found.industry || found.line) return
+    if (found.name || found.industry || found.line) return
     setBusy(true)
-    const failure = await setBusiness(industry, line)
+    const failure = await setBusiness(name, industry, line)
     if (!failure) await onChange()
     setBusy(false)
     setNotice(failure ? { tone: 'error', text: failure.message } : { tone: 'success', text: 'Business details are saved.' })
@@ -32,9 +34,20 @@ export function BusinessTab({ company, onChange }: { company: Company; onChange:
     <>
       <form className="panel-form" onSubmit={handleSubmit} noValidate>
         <p className="panel-empty">
-          Changing this doesn’t touch your hierarchy. Edit that in Positions, and who approves in Approvals.
+          Changing this doesn’t touch your hierarchy. Edit levels in Positions, and place people in Approvals.
         </p>
         <Notice notice={notice} />
+        <TextField
+          label="Business name"
+          maxLength={100}
+          autoComplete="organization"
+          value={name}
+          error={errors.name}
+          onChange={(e) => {
+            setName(e.target.value)
+            setErrors({ ...errors, name: undefined })
+          }}
+        />
         <BusinessFields
           industry={industry}
           line={line}
@@ -75,7 +88,7 @@ function ClearCompany({ company, onChange }: { company: Company; onChange: () =>
     <form className="panel-form clear" onSubmit={handleSubmit} noValidate>
       <h2>Clear all and start from scratch</h2>
       <p className="panel-empty">
-        For testing only. This deletes every position, approval step and request in {company.name}, and can’t be undone.
+        For testing only. This deletes every position, approval setting and request in {company.name}, and can’t be undone.
         People stay, and move to matching positions once you’ve set up the new business.
       </p>
       {open ? (

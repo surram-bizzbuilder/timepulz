@@ -1,12 +1,7 @@
 import { ListIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
+import { initials } from '../lib/initials'
 import './PersonMenu.css'
-
-function initials(name: string) {
-  const words = name.split(/\s+/).filter(Boolean)
-  const letters = [words[0], words.length > 1 ? words[words.length - 1] : undefined]
-  return letters.map((word) => (word ? [...word][0] : '')).join('').toUpperCase()
-}
 
 /** The person's name, opening a small menu beneath it. */
 export function PersonMenu({ name, onSignOut }: { name: string; onSignOut: () => void }) {

@@ -108,7 +108,7 @@ export function App() {
           company={access.company!}
           onDone={async () => {
             await loadPerson()
-            go('/')
+            go('/approvals')
           }}
         />
       )

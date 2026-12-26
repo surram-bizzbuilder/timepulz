@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { LoadState, Panel, Tabs } from '../components/Panel'
-import { loadMembers, loadPositions, type Access } from '../lib/company'
+import { loadApprovalLevels, loadMembers, loadPositions, type Access } from '../lib/company'
 import { useLoad } from '../lib/useLoad'
 import { BusinessTab } from './BusinessTab'
 import { PeopleTab } from './PeopleTab'
 import { PositionsTab } from './PositionsTab'
 
 const load = async () => {
-  const [members, positions] = await Promise.all([loadMembers(), loadPositions()])
-  return { members, positions }
+  const [members, positions, approvals] = await Promise.all([loadMembers(), loadPositions(), loadApprovalLevels()])
+  return { members, positions, approvals }
 }
 const tabs = { people: 'People', positions: 'Positions', business: 'Business' }
 

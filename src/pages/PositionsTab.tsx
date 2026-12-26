@@ -1,13 +1,15 @@
-import { ArrowDownIcon, ArrowUpIcon } from '@phosphor-icons/react'
 import { useState, type FormEvent } from 'react'
 import { Notice, type NoticeContent } from '../components/Notice'
 import { SelectField } from '../components/SelectField'
 import { TextField } from '../components/TextField'
 import type { Result } from '../lib/auth'
+import { levelName, levelsOf } from '../lib/chart'
 import {
+  accessHints,
   accessNames,
   addPosition,
   deletePosition,
+  setLevels,
   updatePosition,
   type AccessLevel,
   type Member,
@@ -16,58 +18,61 @@ import {
 
 type Props = { companyId: string; members: Member[]; positions: Position[]; onChange: () => Promise<void> }
 
-const accessHints: Record<AccessLevel, string> = {
-  user: 'Sees Scheduling, Timesheets and Punch clock.',
-  admin: 'Also sees HR and Approvals, manages regular users and can approve.',
-  super_admin: 'Sees everything and controls people, positions and approval steps.',
-}
+/** Where a position goes: beside an existing level, or as a level of its own at that place. */
+type Place = `${'beside' | 'own'}:${number}`
 
 export function PositionsTab({ companyId, members, positions, onChange }: Props) {
   const [editing, setEditing] = useState<Position | 'new' | null>(null)
   const [notice, setNotice] = useState<NoticeContent | null>(null)
   const [busy, setBusy] = useState(false)
-  // Shown top of the hierarchy first; `rank` counts up from the bottom.
-  const ordered = [...positions].reverse()
 
-  async function finish(action: Promise<Result>, message: string | null) {
+  async function finish(action: Promise<Result>, message: string) {
     setBusy(true)
     const failure = await action
     await onChange()
     setBusy(false)
     if (failure) setNotice({ tone: 'error', text: failure.message })
     else {
-      setNotice(message ? { tone: 'success', text: message } : null)
+      setNotice({ tone: 'success', text: message })
       setEditing(null)
     }
   }
 
-  async function move(from: number, to: number): Promise<Result> {
-    const next = [...ordered]
-    next.splice(to, 0, ...next.splice(from, 1))
-    // Renumber, so positions that shared a rank end up in a definite order.
-    const changed = next.map((p, i) => ({ p, rank: next.length - i })).filter(({ p, rank }) => p.rank !== rank)
-    const results = await Promise.all(changed.map(({ p, rank }) => updatePosition(p.id, { rank })))
-    return results.find((r) => r !== null) ?? null
-  }
-
   if (editing) {
     const position = editing === 'new' ? null : editing
+    const others = levelsOf(positions.filter((p) => p.id !== position?.id))
+    const beside = others.findIndex((l) => l.rank === position?.rank)
+    const now: Place =
+      beside >= 0
+        ? `beside:${beside}`
+        : `own:${position ? others.filter((l) => l.rank > position.rank).length : others.length}`
+
+    async function save(name: string, access: AccessLevel, place: Place): Promise<Result> {
+      const id = position?.id ?? crypto.randomUUID()
+      const failure = position
+        ? await updatePosition(id, { name, access })
+        : await addPosition({ id, company_id: companyId, name, access, rank: Math.min(...positions.map((p) => p.rank)) - 1 })
+      if (failure || (position && place === now)) return failure
+      const levels = others.map((l) => l.positions.map((p) => p.id))
+      const [how, index] = place.split(':')
+      if (how === 'beside') levels[Number(index)].push(id)
+      else levels.splice(Number(index), 0, [id])
+      return setLevels(levels)
+    }
+
     return (
       <PositionForm
         position={position}
+        place={now}
+        levelNames={others.map(levelName)}
         notice={notice}
         busy={busy}
         onCancel={() => {
           setNotice(null)
           setEditing(null)
         }}
-        onSave={(name, access) =>
-          void finish(
-            position
-              ? updatePosition(position.id, { name, access })
-              : addPosition(companyId, { name, access, rank: Math.min(...positions.map((p) => p.rank)) - 1 }),
-            position ? `${name} is updated.` : `${name} is added at the bottom. Use the arrows to place it.`,
-          )
+        onSave={(name, access, place) =>
+          void finish(save(name, access, place), `${name} is ${position ? 'updated' : 'added'}.`)
         }
         onDelete={position ? () => void finish(deletePosition(position.id), `${position.name} is deleted.`) : undefined}
       />
@@ -90,75 +95,74 @@ export function PositionsTab({ companyId, members, positions, onChange }: Props)
         </button>
       </div>
       <Notice notice={notice} />
-      <ol className="rows">
-        {ordered.map((position, index) => {
-          const count = members.filter((m) => m.position_id === position.id && m.active).length
-          return (
-            <li key={position.id}>
-              <div className="row-main">
-                <strong>{position.name}</strong>
-                <span>{count === 1 ? '1 person' : `${count} people`}</span>
-              </div>
-              <div className="row-side">{accessNames[position.access]}</div>
-              <div className="row-actions">
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Move ${position.name} up`}
-                  disabled={busy || index === 0}
-                  onClick={() => void finish(move(index, index - 1), null)}
-                >
-                  <ArrowUpIcon weight="bold" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Move ${position.name} down`}
-                  disabled={busy || index === ordered.length - 1}
-                  onClick={() => void finish(move(index, index + 1), null)}
-                >
-                  <ArrowDownIcon weight="bold" />
-                </button>
-                <button
-                  type="button"
-                  className="text-button"
-                  aria-label={`Edit ${position.name}`}
-                  onClick={() => {
-                    setNotice(null)
-                    setEditing(position)
-                  }}
-                >
-                  Edit
-                </button>
-              </div>
-            </li>
-          )
-        })}
-      </ol>
+      <ul className="rows">
+        {levelsOf(positions).flatMap((level, i) =>
+          level.positions.map((position) => {
+            const count = members.filter((m) => m.position_id === position.id && m.active).length
+            return (
+              <li key={position.id}>
+                <div className="row-main">
+                  <strong>{position.name}</strong>
+                  <span>{count === 1 ? '1 person' : `${count} people`}</span>
+                </div>
+                <div className="row-side">
+                  Level {i + 1}
+                  <br />
+                  {accessNames[position.access]}
+                </div>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="text-button"
+                    aria-label={`Edit ${position.name}`}
+                    onClick={() => {
+                      setNotice(null)
+                      setEditing(position)
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+              </li>
+            )
+          }),
+        )}
+      </ul>
     </>
   )
 }
 
 type FormProps = {
   position: Position | null
+  place: Place
+  /** The other levels, from the top down. */
+  levelNames: string[]
   notice: NoticeContent | null
   busy: boolean
   onCancel: () => void
-  onSave: (name: string, access: AccessLevel) => void
+  onSave: (name: string, access: AccessLevel, place: Place) => void
   onDelete?: () => void
 }
 
-function PositionForm({ position, notice, busy, onCancel, onSave, onDelete }: FormProps) {
+function PositionForm({ position, place: now, levelNames, notice, busy, onCancel, onSave, onDelete }: FormProps) {
   const [name, setName] = useState(position?.name ?? '')
   const [access, setAccess] = useState<AccessLevel>(position?.access ?? 'user')
+  const [place, setPlace] = useState<Place>(now)
   const [error, setError] = useState<string>()
+
+  const places: [Place, string][] = [['own:0', 'At the very top']]
+  levelNames.forEach((level, i) => {
+    places.push([`beside:${i}`, `Beside ${level}`])
+    const next = levelNames[i + 1]
+    places.push([`own:${i + 1}`, next ? `Between ${level} and ${next}` : `Below ${level}`])
+  })
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
     if (!name.trim()) return setError('Enter a name, such as Shift manager.')
     setError(undefined)
-    onSave(name.trim(), access)
+    onSave(name.trim(), access, place)
   }
 
   return (
@@ -182,6 +186,13 @@ function PositionForm({ position, notice, busy, onCancel, onSave, onDelete }: Fo
         {(Object.keys(accessNames) as AccessLevel[]).map((level) => (
           <option key={level} value={level}>
             {accessNames[level]}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField label="Place in the hierarchy" value={place} onChange={(e) => setPlace(e.target.value as Place)}>
+        {places.map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
           </option>
         ))}
       </SelectField>

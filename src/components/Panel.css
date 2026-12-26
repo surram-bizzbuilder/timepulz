@@ -143,26 +143,6 @@
   cursor: default;
 }
 
-.path {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.625rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.path li + li::before {
-  content: '';
-  display: inline-block;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  margin: 0 0.75rem 0.125rem 0;
-  border: solid var(--apricot-400);
-  border-width: 2px 2px 0 0;
-  rotate: 45deg;
-}
-
 .panel-form {
   --form-gap: 1.375rem;
   display: grid;
@@ -171,17 +151,6 @@
   width: 26rem;
   max-width: 100%;
   padding-top: 0.5rem;
-}
-
-.step-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-}
-
-.step-kind {
-  width: 15rem;
-  max-width: 100%;
 }
 
 .draft {
@@ -196,12 +165,23 @@
 .draft li {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start;
   gap: 1rem;
+}
+
+.draft-names {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.draft-names .text-button {
+  justify-self: start;
+  margin-top: -0.75rem;
 }
 
 .draft-actions {
   display: flex;
+  padding-top: 0.3rem;
 }
 
 .clear {
@@ -221,10 +201,5 @@
 
   .draft li > :first-child {
     grid-column: 1 / -1;
-  }
-
-  /* An open editor needs the full width; its Done button moves below. */
-  .row-main:has(.panel-form) {
-    flex-basis: 100%;
   }
 }

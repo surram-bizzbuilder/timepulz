@@ -1,7 +1,7 @@
 import type { AccessLevel } from './company'
 
-/** A position while a hierarchy is being drafted. `approvers` are ids in the same draft, in order. */
-export type DraftPosition = { id: string; name: string; access: AccessLevel; approvers: string[] }
+/** One level of a hierarchy being drafted, with its positions side by side. */
+export type DraftLevel = { id: string; access: AccessLevel; positions: { id: string; name: string }[] }
 
 export type Industry = { name: string; lines: string[]; positions: [string, AccessLevel][] }
 
@@ -11,9 +11,9 @@ export const industries: Industry[] = [
     name: 'Restaurant and food service',
     lines: ['Casual dining', 'Fast food', 'Fine dining', 'Café or bakery', 'Catering'],
     positions: [
-      ['Restaurant supervisor', 'super_admin'],
+      ['Restaurant owner', 'super_admin'],
       ['Restaurant manager', 'admin'],
-      ['Shift manager', 'admin'],
+      ['Shift supervisor', 'admin'],
       ['Wait staff', 'user'],
       ['Bus staff', 'user'],
     ],
@@ -103,23 +103,19 @@ const blank: Industry['positions'] = [
   ['Employee', 'user'],
 ]
 
-export function draftFor(industry: string): DraftPosition[] {
-  const positions = industries.find((i) => i.name === industry)?.positions ?? blank
-  return withDefaultApprovers(
-    positions.map(([name, access]) => ({ id: crypto.randomUUID(), name, access, approvers: [] })),
-  )
-}
+export const newLevel = (access: AccessLevel, name = ''): DraftLevel => ({
+  id: crypto.randomUUID(),
+  access,
+  positions: [{ id: crypto.randomUUID(), name }],
+})
 
-/**
- * Fills in approvers from the hierarchy: users go through every admin level, lowest first
- * (or the super admin if there are none), and an admin goes to the position right above.
- */
-export function withDefaultApprovers(draft: DraftPosition[]): DraftPosition[] {
-  return draft.map((position, index) => {
-    const above = draft.slice(0, index).filter((p) => p.access !== 'user').reverse()
-    if (position.access === 'super_admin') return { ...position, approvers: [] }
-    if (position.access === 'admin') return { ...position, approvers: above.slice(0, 1).map((p) => p.id) }
-    const admins = above.filter((p) => p.access === 'admin')
-    return { ...position, approvers: (admins.length ? admins : above.slice(0, 1)).map((p) => p.id) }
-  })
+export function draftFor(industry: string): DraftLevel[] {
+  const levels: DraftLevel[] = []
+  for (const [name, access] of industries.find((i) => i.name === industry)?.positions ?? blank) {
+    const last = levels.at(-1)
+    // Regular employees, such as wait staff and bus staff, share the lowest level.
+    if (access === 'user' && last?.access === 'user') last.positions.push({ id: crypto.randomUUID(), name })
+    else levels.push(newLevel(access, name))
+  }
+  return levels
 }

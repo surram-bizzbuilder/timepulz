@@ -1,6 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js'
 import type { Failure, Result } from './auth'
-import type { DraftPosition } from './industries'
+import type { DraftLevel } from './industries'
 import { startOfToday, type Shift } from './shifts'
 import { supabase } from './supabase'
 
@@ -18,6 +18,7 @@ export type Company = {
 }
 /** A company as the TimePulz owner sees it. */
 export type CompanyRow = Omit<Company, 'configured'> & { configured_at: string | null }
+/** `rank` is the level, highest at the top. Positions with the same rank sit side by side. */
 export type Position = { id: string; company_id: string; name: string; access: AccessLevel; rank: number }
 export type Member = {
   id: string
@@ -31,7 +32,9 @@ export type Member = {
   /** Always a super admin: nobody can change this from the website. */
   locked: boolean
 }
-export type Step = { position_id: string; kind: RequestKind; step: number; approver_position_id: string }
+/** How many people above someone must approve. Without one of these, it is just the person directly above. */
+export type ApprovalLevel = { position_id: string; kind: RequestKind; levels: number }
+export type Contact = { phone: string; address: string }
 export type Request = {
   id: string
   member_id: string
@@ -51,6 +54,11 @@ export type Access = {
 }
 
 export const accessNames: Record<AccessLevel, string> = { user: 'User', admin: 'Admin', super_admin: 'Super admin' }
+export const accessHints: Record<AccessLevel, string> = {
+  user: 'Sees Scheduling, Timesheets and Punch clock.',
+  admin: 'Also sees HR and Approvals, manages regular users and can approve.',
+  super_admin: 'Sees everything and controls people, positions and approvals.',
+}
 export const kindNames: Record<RequestKind, string> = {
   timesheet: 'Timesheets',
   time_off: 'Time off',
@@ -63,11 +71,11 @@ const messages: Record<string, string> = {
   own_record: 'You can’t change your own position, manager or access. Ask another super admin.',
   locked_member: 'This account always stays a super admin, so its position and access can’t be changed.',
   last_super_admin: 'A company needs at least one super admin. Add another first.',
-  still_manages: 'People still report to this person or position. Give them a new manager first.',
+  still_manages: 'People still report to this person or position. Move them under someone else first.',
+  level_order: 'That would put a manager at or below the level of someone who reports to them. Move that person first.',
   still_approves: 'This position is used in approval steps. Remove it there first.',
   manager_not_allowed: 'A manager needs a position with admin or super admin access.',
   manager_loop: 'That would make two people each other’s manager. Choose someone else.',
-  approver_not_allowed: 'Only positions with admin or super admin access can approve.',
   email_in_use_by_account: 'This person has already joined, so their email can’t be changed here.',
   already_set_up: 'This company is already set up. Reload the page to see it.',
   hierarchy_size: 'A hierarchy needs between 2 and 30 positions.',
@@ -89,7 +97,7 @@ function explain(error: PostgrestError): Failure {
       message: email ? 'That email has already been added to TimePulz.' : 'There’s already a position with that name.',
     }
   }
-  if (error.code === '23503') return { code: 'in_use', message: 'This position is in use. Move its people and approval steps first.' }
+  if (error.code === '23503') return { code: 'in_use', message: 'This position is in use. Move its people first.' }
   if (error.code === '42501') return { code: 'not_allowed', message: messages.not_allowed }
   if (!error.code) return { code: 'offline', message: 'We couldn’t reach TimePulz. Check your connection and try again.' }
   return { code: 'unknown', message: 'Something went wrong on our side. Try again in a moment.' }
@@ -139,8 +147,13 @@ export const loadShifts = (member: string) =>
       .order('starts_at')
       .limit(10),
   )
-export const loadSteps = () =>
-  read<Step[]>(db().from('approval_steps').select('position_id, kind, step, approver_position_id').order('step'))
+export const loadApprovalLevels = () =>
+  read<ApprovalLevel[]>(db().from('approval_levels').select('position_id, kind, levels'))
+export async function loadContact(member: string): Promise<Contact> {
+  type Row = { phone: string | null; address: string | null }
+  const rows = await read<Row[]>(db().from('member_contacts').select('phone, address').eq('member_id', member))
+  return { phone: rows[0]?.phone ?? '', address: rows[0]?.address ?? '' }
+}
 export const loadPending = () =>
   read<Request[]>(
     db()
@@ -166,36 +179,65 @@ export const createCompany = (name: string, adminName: string, adminEmail: strin
     }),
   )
 
-export const setUpCompany = (industry: string, line: string, draft: DraftPosition[]) =>
+export const setUpCompany = (name: string, industry: string, line: string, draft: DraftLevel[]) =>
   write(
     db().rpc('set_up_company', {
+      p_name: name,
       p_industry: industry,
       p_line: line,
-      p_positions: draft.map((p) => ({
-        name: p.name.trim(),
-        access: p.access,
-        approvers: p.approvers.map((id) => draft.findIndex((other) => other.id === id)),
-      })),
+      p_positions: draft.flatMap((level, i) =>
+        level.positions.map((p) => ({ name: p.name.trim(), access: level.access, level: i })),
+      ),
     }),
   )
-export const setBusiness = (industry: string, line: string) =>
-  write(db().rpc('set_business', { p_industry: industry, p_line: line }))
+export const setBusiness = (name: string, industry: string, line: string) =>
+  write(db().rpc('set_business', { p_name: name, p_industry: industry, p_line: line }))
 export const clearCompany = (confirm: string) => write(db().rpc('clear_company', { p_confirm: confirm }))
 
-export type MemberFields = { email: string; full_name: string; position_id: string; manager_id: string | null }
-export const addMember = (company_id: string, fields: MemberFields) =>
+type NewMember = { email: string; full_name: string; position_id: string; manager_id: string | null }
+export const addMember = (company_id: string, fields: NewMember) =>
   write(db().from('members').insert({ company_id, ...fields }))
-export const updateMember = (id: string, fields: Partial<MemberFields & { active: boolean }>) =>
-  write(db().from('members').update(fields).eq('id', id).select('id'))
+export const setActive = (id: string, active: boolean) =>
+  write(db().from('members').update({ active }).eq('id', id).select('id'))
 
-export type PositionFields = { name: string; access: AccessLevel; rank: number }
-export const addPosition = (company_id: string, fields: PositionFields) =>
-  write(db().from('positions').insert({ company_id, ...fields }))
-export const updatePosition = (id: string, fields: Partial<PositionFields>) =>
+export type PersonChange = {
+  /** Null for someone new. */
+  id: string | null
+  name: string
+  email: string
+  /** Null when they go into `newLevel`. */
+  positionId: string | null
+  managerId: string | null
+  /** Null leaves the saved details alone. */
+  contact: Contact | null
+  /** People who report to them from now on. */
+  reports: string[]
+  newLevel: { name: string; access: AccessLevel; below: string } | null
+}
+export const savePerson = (p: PersonChange) =>
+  write(
+    db().rpc('save_person', {
+      p_member: p.id,
+      p_name: p.name,
+      p_email: p.email,
+      p_position: p.positionId,
+      p_manager: p.managerId,
+      p_contact: p.contact,
+      p_reports: p.reports,
+      p_new_level: p.newLevel,
+    }),
+  )
+
+type PositionFields = { name: string; access: AccessLevel }
+export const addPosition = (fields: PositionFields & { id: string; company_id: string; rank: number }) =>
+  write(db().from('positions').insert(fields))
+export const updatePosition = (id: string, fields: PositionFields) =>
   write(db().from('positions').update(fields).eq('id', id).select('id'))
 export const deletePosition = (id: string) => write(db().from('positions').delete().eq('id', id).select('id'))
+/** Position ids by level, from the top down. */
+export const setLevels = (levels: string[][]) => write(db().rpc('set_levels', { p_levels: levels }))
 
-export const saveSteps = (position: string, forKinds: RequestKind[], approvers: string[]) =>
-  write(db().rpc('set_approval_steps', { p_position: position, p_kinds: forKinds, p_approvers: approvers }))
+export const saveApprovalLevels = (position: string, levels: Record<RequestKind, number>) =>
+  write(db().rpc('set_approval_levels', { p_position: position, p_levels: levels }))
 export const decide = (request: string, approve: boolean, note: string) =>
   write(db().rpc('decide_request', { p_request: request, p_approve: approve, p_note: note }))
