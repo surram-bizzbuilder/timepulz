@@ -4,18 +4,18 @@ import { ApprovalsDialog } from '../components/ApprovalsDialog'
 import { Notice, type NoticeContent } from '../components/Notice'
 import { PersonDialog } from '../components/PersonDialog'
 import {
-  approvalsFor,
   branchOf,
   CARD,
   layoutChart,
   levelName,
+  levelsAbove,
   spotAt,
   spotBetween,
   spotOnLevel,
   spotUnder,
   type Spot,
 } from '../lib/chart'
-import { kinds, type Access, type ApprovalLevel, type Member, type Position } from '../lib/company'
+import { type Access, type Member, type Position } from '../lib/company'
 import { initials } from '../lib/initials'
 import './ChartTab.css'
 
@@ -23,7 +23,6 @@ type Props = {
   access: Access
   members: Member[]
   positions: Position[]
-  approvals: ApprovalLevel[]
   onChange: () => Promise<void>
 }
 
@@ -33,7 +32,7 @@ type Open = { member: Member | null; spot: Spot | null }
 
 const sameSpot = (a: Spot | null, b: Spot | null) => JSON.stringify(a) === JSON.stringify(b)
 
-export function ChartTab({ access, members, positions, approvals, onChange }: Props) {
+export function ChartTab({ access, members, positions, onChange }: Props) {
   const isSuper = access.access === 'super_admin'
   const chart = useMemo(() => layoutChart(members, positions), [members, positions])
   const [held, setHeld] = useState<Held | null>(null)
@@ -194,11 +193,11 @@ export function ChartTab({ access, members, positions, approvals, onChange }: Pr
   const blocked = held?.dragging && target ? refusal(target) !== null : false
   const placing = placingFor(held?.member ?? null)
 
-  function approvalText(position: Position) {
-    const counts = kinds.map((k) => approvalsFor(position.id, k, approvals))
-    if (counts.some((n) => n !== counts[0])) return 'Approvals vary'
-    if (counts[0] >= 20) return 'Everyone above approves'
-    return counts[0] === 1 ? 'Person above approves' : `${counts[0]} people above approve`
+  /** "Up to Restaurant manager": the level where this position's requests stop. */
+  function reachText(position: Position) {
+    const above = levelsAbove(position, positions)
+    const last = above.find((l) => l.positions.some((p) => p.id === position.approves_up_to)) ?? above[0]
+    return last ? `Up to ${levelName(last)}` : ''
   }
 
   return (
@@ -245,17 +244,17 @@ export function ChartTab({ access, members, positions, approvals, onChange }: Pr
                 {lane.positions.map((position) => (
                   <span key={position.id}>
                     <strong>{position.name}</strong>
-                    {isSuper && i > 0 && !held && (
+                    {isSuper && reachText(position) && !held && (
                       <button
                         type="button"
                         className="text-button"
-                        aria-label={`${position.name}: ${approvalText(position)}. Change`}
+                        aria-label={`${position.name}: approvals go ${reachText(position).toLowerCase()}. Change`}
                         onClick={() => {
                           setNotice(null)
                           setApproving(position)
                         }}
                       >
-                        {approvalText(position)}
+                        {reachText(position)}
                       </button>
                     )}
                   </span>
@@ -346,7 +345,7 @@ export function ChartTab({ access, members, positions, approvals, onChange }: Pr
 
       {open && (
         <PersonDialog
-          {...{ access, members, positions, approvals }}
+          {...{ access, members, positions }}
           member={open.member}
           spot={open.spot}
           onClose={() => setOpen(null)}
@@ -360,8 +359,7 @@ export function ChartTab({ access, members, positions, approvals, onChange }: Pr
       {approving && (
         <ApprovalsDialog
           position={approving}
-          approvals={approvals}
-          above={chart.lanes.findIndex((l) => l.rank === approving.rank)}
+          positions={positions}
           onClose={() => setApproving(null)}
           onSaved={async (text) => {
             await onChange()

@@ -2,16 +2,18 @@ import { useState } from 'react'
 import { Notice, type NoticeContent } from '../components/Notice'
 import { TextField } from '../components/TextField'
 import { decide, kindNames, type Access, type Member, type Request, type RequestStep } from '../lib/company'
+import { dateRange, dayCount, partsText, type TimeOff } from '../lib/timeOff'
 
 type Props = {
   access: Access
   members: Member[]
   requests: Request[]
   requestSteps: RequestStep[]
+  timeOff: Map<string, TimeOff>
   onChange: () => Promise<void>
 }
 
-export function WaitingTab({ access, members, requests, requestSteps, onChange }: Props) {
+export function WaitingTab({ access, members, requests, requestSteps, timeOff, onChange }: Props) {
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<NoticeContent | null>(null)
   const [busy, setBusy] = useState(false)
@@ -41,43 +43,53 @@ export function WaitingTab({ access, members, requests, requestSteps, onChange }
       <Notice notice={notice} />
       {waiting.length === 0 && <p className="panel-empty">Nothing is waiting for your approval.</p>}
       <ul className="rows">
-        {waiting.map(({ request, step, mine }) => (
-          <li key={request.id}>
-            <div className="row-main">
-              <strong>
-                {nameOf(request.member_id)}: {request.summary}
-              </strong>
-              <span>
-                {kindNames[request.kind]}, sent {new Date(request.created_at).toLocaleDateString('en-US', { dateStyle: 'medium' })}
-              </span>
-            </div>
-            <div className="row-side">
-              Step {step.step}, {step.approver_position}
-              {!mine && (
-                <>
-                  <br />
-                  {step.approver_id ? `Covering for ${nameOf(step.approver_id)}` : 'No one in this position above them'}
-                </>
-              )}
-            </div>
-            <div className="row-main">
-              <TextField
-                label="Note (optional)"
-                maxLength={500}
-                value={notes[request.id] ?? ''}
-                onChange={(e) => setNotes({ ...notes, [request.id]: e.target.value })}
-              />
-            </div>
-            <div className="row-actions">
-              <button type="button" className="pill-button" disabled={busy} onClick={() => void handle(request, true)}>
-                Approve
-              </button>
-              <button type="button" className="text-button" disabled={busy} onClick={() => void handle(request, false)}>
-                Reject
-              </button>
-            </div>
-          </li>
-        ))}
+        {waiting.map(({ request, step, mine }) => {
+          const off = timeOff.get(request.id)
+          return (
+            <li key={request.id}>
+              <div className="row-main">
+                <strong>
+                  {nameOf(request.member_id)}: {off ? `${dateRange(off)} (${dayCount(off)})` : request.summary}
+                </strong>
+                <span>
+                  {off && (
+                    <>
+                      {partsText(off.parts)}
+                      {off.reason && `. Reason: ${off.reason}`}
+                      <br />
+                    </>
+                  )}
+                  {kindNames[request.kind]}, sent {new Date(request.created_at).toLocaleDateString('en-US', { dateStyle: 'medium' })}
+                </span>
+              </div>
+              <div className="row-side">
+                Step {step.step}, {step.approver_position}
+                {!mine && (
+                  <>
+                    <br />
+                    {step.approver_id ? `Covering for ${nameOf(step.approver_id)}` : 'No one in this position above them'}
+                  </>
+                )}
+              </div>
+              <div className="row-main">
+                <TextField
+                  label="Note (optional)"
+                  maxLength={500}
+                  value={notes[request.id] ?? ''}
+                  onChange={(e) => setNotes({ ...notes, [request.id]: e.target.value })}
+                />
+              </div>
+              <div className="row-actions">
+                <button type="button" className="pill-button" disabled={busy} onClick={() => void handle(request, true)}>
+                  Approve
+                </button>
+                <button type="button" className="text-button" disabled={busy} onClick={() => void handle(request, false)}>
+                  Reject
+                </button>
+              </div>
+            </li>
+          )
+        })}
       </ul>
     </>
   )

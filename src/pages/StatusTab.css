@@ -1,0 +1,273 @@
+.requests {
+  display: grid;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+/* A sheet of glossy glass: lit along its upper edge, clearing towards the far corner. */
+.request {
+  container-type: inline-size;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 28px;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 7rem),
+    linear-gradient(130deg, rgb(255 199 168 / 0.2), rgb(255 199 168 / 0.05) 60%, rgb(255 199 168 / 0.12));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 28px 56px -32px rgb(20 22 60 / 0.9);
+}
+
+.request > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+}
+
+.request > header > div:first-child {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.request h2 {
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.request-details {
+  margin-top: 0.375rem;
+  color: var(--on-glass-soft);
+  overflow-wrap: anywhere;
+}
+
+.request-details span {
+  display: block;
+  white-space: pre-line;
+}
+
+.tracker {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tracker > li {
+  --orb: 3.5rem;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.875rem;
+  padding: 0 0.375rem;
+  text-align: center;
+}
+
+/* The track: a glass tube between two orbs, filled once the step before it is done. */
+.tracker > li + li::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--orb) / 2 - 4px);
+  right: calc(50% + var(--orb) / 2 + 6px);
+  width: calc(100% - var(--orb) - 12px);
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.2));
+}
+
+.tracker > li:is([data-state='done'], [data-state='now'])::before {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 60%),
+    var(--apricot-400);
+  transform-origin: left;
+  animation: fill 520ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+
+.tracker > li:nth-child(3)::before {
+  animation-delay: 180ms;
+}
+
+.tracker > li:nth-child(n + 4)::before {
+  animation-delay: 360ms;
+}
+
+@keyframes fill {
+  from {
+    transform: scale(0, 1);
+  }
+}
+
+.tracker-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--orb);
+  height: var(--orb);
+  border-radius: 50%;
+  background:
+    radial-gradient(60% 40% at 50% 16%, rgb(255 255 255 / 0.35), transparent),
+    linear-gradient(160deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+  color: var(--on-glass-soft);
+  font: 600 1.0625rem/1 var(--font-heading);
+}
+
+.tracker-orb svg {
+  font-size: 1.5rem;
+}
+
+[data-state='done'] .tracker-orb {
+  background:
+    radial-gradient(62% 42% at 50% 14%, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0)),
+    linear-gradient(160deg, var(--apricot-300), var(--apricot-500));
+  box-shadow:
+    inset 0 -6px 12px -6px rgb(179 84 48 / 0.55),
+    0 14px 24px -12px rgb(20 22 60 / 0.85);
+  color: var(--indigo-900);
+}
+
+/* Where the request is now: the largest, clearest piece of glass on the track. */
+[data-state='now'] .tracker-orb {
+  background:
+    radial-gradient(62% 42% at 50% 14%, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0)),
+    linear-gradient(160deg, rgb(255 199 168 / 0.55), rgb(255 199 168 / 0.18));
+  box-shadow:
+    0 0 0 3px var(--apricot-400),
+    0 0 0 9px rgb(255 179 138 / 0.2),
+    0 18px 28px -12px rgb(20 22 60 / 0.9);
+  color: var(--white);
+}
+
+[data-state='stopped'] .tracker-orb {
+  background:
+    radial-gradient(62% 42% at 50% 14%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0)),
+    linear-gradient(160deg, rgb(255 185 194 / 0.5), rgb(179 38 58 / 0.55));
+  box-shadow: 0 14px 24px -12px rgb(20 22 60 / 0.85);
+  color: var(--white);
+}
+
+.tracker > li > div {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--on-glass-soft);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.tracker strong {
+  color: var(--white);
+  font: 600 0.9375rem/1.3 var(--font-heading);
+}
+
+.tracker > :is([data-state='next'], [data-state='skipped']) strong {
+  color: var(--on-glass-soft);
+}
+
+[data-state='now'] .tracker-detail {
+  color: var(--apricot-400);
+  font-weight: 500;
+}
+
+[data-state='stopped'] .tracker-detail {
+  color: var(--danger-on-glass);
+}
+
+.tracker q {
+  margin-top: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.09);
+  color: var(--white);
+  text-align: left;
+}
+
+.earlier {
+  container-type: inline-size;
+}
+
+.earlier h2 {
+  margin-bottom: 0.25rem;
+}
+
+.earlier details {
+  border-bottom: 1px solid var(--glass-line);
+}
+
+.earlier details[open] {
+  padding-bottom: 1.5rem;
+}
+
+.earlier summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+  cursor: pointer;
+}
+
+.earlier summary span:last-child {
+  color: var(--on-glass-soft);
+}
+
+.earlier summary [data-status='approved'] {
+  color: var(--apricot-400);
+}
+
+.earlier summary [data-status='rejected'] {
+  color: var(--danger-on-glass);
+}
+
+/* Too narrow for a row: the same path runs downwards. */
+@container (max-width: 38rem) {
+  .tracker {
+    grid-auto-flow: row;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .tracker > li {
+    --orb: 3rem;
+    grid-template-columns: var(--orb) minmax(0, 1fr);
+    justify-items: start;
+    align-items: start;
+    gap: 1rem;
+    padding: 0;
+    text-align: left;
+  }
+
+  .tracker > li > div {
+    padding-top: 0.125rem;
+  }
+
+  /* Drawn from each step down to the next, whatever its height. */
+  .tracker > li + li::before {
+    content: none;
+  }
+
+  .tracker > li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--orb) + 6px);
+    bottom: calc(6px - 1.5rem);
+    left: calc(var(--orb) / 2 - 4px);
+    width: 8px;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  .tracker > li:not(:last-child):has(+ :is([data-state='done'], [data-state='now']))::after {
+    background: linear-gradient(to right, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 60%), var(--apricot-400);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracker > li::before {
+    animation: none !important;
+  }
+}

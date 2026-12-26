@@ -113,11 +113,14 @@ export const areas: Area[] = [
 ]
 
 const forEveryone: AreaPath[] = ['/scheduling', '/timesheets', '/punch-clock']
+/** Regular users ask for time off here, so their tile says so. */
+const forUsers = areas.map((area) => (area.path === '/approvals' ? { ...area, name: 'Approvals & Time Off' } : area))
 const forAdmins: AreaPath[] = [...forEveryone, '/hr', '/approvals']
 
 /** The areas someone may open. Hiding a tile is a courtesy: the database refuses the data regardless. */
 export function areasFor(access: Access['access']): Area[] {
   if (access === 'super_admin') return areas
-  const allowed = access === 'admin' ? forAdmins : access === 'user' ? forEveryone : []
-  return areas.filter((area) => allowed.includes(area.path))
+  if (access === 'admin') return areas.filter((area) => forAdmins.includes(area.path))
+  if (access === 'user') return forUsers.filter((area) => [...forEveryone, '/approvals'].includes(area.path))
+  return []
 }

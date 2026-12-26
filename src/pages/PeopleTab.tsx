@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Notice, type NoticeContent } from '../components/Notice'
 import { PersonDialog } from '../components/PersonDialog'
-import { accessNames, type Access, type ApprovalLevel, type Member, type Position } from '../lib/company'
+import { accessNames, type Access, type Member, type Position } from '../lib/company'
 
 type Props = {
   access: Access
   members: Member[]
   positions: Position[]
-  approvals: ApprovalLevel[]
   onChange: () => Promise<void>
 }
 
@@ -16,7 +15,7 @@ function statusOf(member: Member) {
   return member.user_id ? 'Joined' : 'Not joined yet'
 }
 
-export function PeopleTab({ access, members, positions, approvals, onChange }: Props) {
+export function PeopleTab({ access, members, positions, onChange }: Props) {
   const [editing, setEditing] = useState<Member | 'new' | null>(null)
   const [notice, setNotice] = useState<NoticeContent | null>(null)
   const positionOf = (member: Member) => positions.find((p) => p.id === member.position_id)
@@ -87,7 +86,7 @@ export function PeopleTab({ access, members, positions, approvals, onChange }: P
       </ul>
       {editing && (
         <PersonDialog
-          {...{ access, members, positions, approvals }}
+          {...{ access, members, positions }}
           member={editing === 'new' ? null : editing}
           spot={null}
           onClose={() => setEditing(null)}

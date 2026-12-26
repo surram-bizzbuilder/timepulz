@@ -45,13 +45,34 @@
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1.75rem, 5.5vh, 3.75rem) clamp(1rem, 5vw, 5rem);
+  /* Three across, each tile spanning two of six columns, so a short last row can be centred. */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(1.75rem, 5.5vh, 3.75rem) clamp(0.5rem, 2.5vw, 2.5rem);
   width: 100%;
   max-width: 56rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.tiles > li {
+  grid-column: span 2;
+}
+
+/* Five: the last two sit centred beneath the first three. */
+.tiles > li:nth-child(4):nth-last-child(2) {
+  grid-column: 2 / span 2;
+}
+
+/* Four: two rows of two. */
+.tiles:has(> li:nth-child(4):last-child) {
+  justify-self: center;
+  max-width: 34rem;
+}
+
+.tiles > li:first-child:nth-last-child(4),
+.tiles > li:first-child:nth-last-child(4) ~ li {
+  grid-column: span 3;
 }
 
 .landing {
@@ -70,15 +91,7 @@
 }
 
 .landing[data-arrangement='side'] .tiles {
-  column-gap: clamp(1rem, 2.5vw, 2.5rem);
-}
-
-/* Tiles in the middle, the shift along the bottom. */
-.landing[data-arrangement='below'] {
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-  justify-items: center;
+  column-gap: clamp(0.5rem, 1.25vw, 1.25rem);
 }
 
 .shift {
@@ -117,12 +130,6 @@
 .shift-more {
   color: var(--on-glass-soft);
   font-size: 0.8em;
-}
-
-.landing[data-arrangement='below'] .shift {
-  width: 100%;
-  padding-block: 1.75rem;
-  text-align: center;
 }
 
 /* For screen readers only. */
@@ -237,8 +244,14 @@
 }
 
 @media (max-width: 40rem) {
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .tiles > li,
+  .tiles > li:nth-child(4):nth-last-child(2) {
+    grid-column: span 3;
+  }
+
+  /* An odd one out sits in the middle. */
+  .tiles > li:last-child:nth-child(odd) {
+    grid-column: 2 / span 4;
   }
 }
 

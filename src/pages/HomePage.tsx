@@ -20,9 +20,7 @@ export function HomePage({ access, areas, signIn }: Props) {
   const load = useCallback(() => loadShifts(member), [member, today])
   const { data: shifts, failure, reload } = useLoad(load)
   const root = useRef<HTMLDivElement>(null)
-  // Three tiles leave room for the shift along the bottom; admins' larger grid keeps it beside them.
-  const settle = access.access === 'user' ? 'below' : 'side'
-  const arrangement = useWelcome(root, signIn, shifts !== null || failure !== null, settle)
+  const arrangement = useWelcome(root, signIn, shifts !== null || failure !== null)
 
   return (
     <div className="landing" data-arrangement={arrangement} ref={root}>

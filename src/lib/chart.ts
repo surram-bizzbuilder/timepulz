@@ -1,4 +1,4 @@
-import type { ApprovalLevel, Member, Position, RequestKind } from './company'
+import type { Member, Position } from './company'
 
 export const CARD = { width: 200, height: 60 }
 const GAP = 16
@@ -43,8 +43,20 @@ export function chainFrom(managerId: string | null, members: Member[]) {
   return chain
 }
 
-export const approvalsFor = (position: string, kind: RequestKind, levels: ApprovalLevel[]) =>
-  levels.find((l) => l.position_id === position && l.kind === kind)?.levels ?? 1
+/** The levels that could approve for a position, nearest first. */
+export const levelsAbove = (position: Position, positions: Position[]) =>
+  levelsOf(positions)
+    .filter((l) => l.rank > position.rank && l.positions.some((p) => p.access !== 'user'))
+    .reverse()
+
+/** Who approves for someone in a position under a manager, matching how the database routes it. */
+export function approversOf(position: Position | undefined, managerId: string | null, members: Member[], positions: Position[]) {
+  const positionOf = (id: string | null | undefined) => positions.find((p) => p.id === id)
+  const top = positionOf(position?.approves_up_to)?.rank ?? -Infinity
+  return chainFrom(managerId, members)
+    .filter((m) => positionOf(m.position_id)?.access !== 'user')
+    .filter((m, i) => i === 0 || (positionOf(m.position_id)?.rank ?? 0) <= top)
+}
 
 type Unit = { width: number; center: number; place: (left: number) => number }
 

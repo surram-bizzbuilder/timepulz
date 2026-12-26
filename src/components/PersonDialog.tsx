@@ -1,17 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { emailProblem } from '../lib/auth'
-import { approvalsFor, branchOf, chainFrom, levelName, levelsOf, type Spot } from '../lib/chart'
+import { approversOf, branchOf, chainFrom, levelName, levelsOf, type Spot } from '../lib/chart'
 import {
   accessHints,
   accessNames,
-  kindNames,
-  kinds,
   loadContact,
   savePerson,
   setActive,
   type Access,
   type AccessLevel,
-  type ApprovalLevel,
   type Contact,
   type Member,
   type Position,
@@ -25,7 +22,6 @@ type Props = {
   access: Access
   members: Member[]
   positions: Position[]
-  approvals: ApprovalLevel[]
   /** Null for someone new. */
   member: Member | null
   /** Where they were dropped on the chart. Without one, the position is chosen here. */
@@ -38,7 +34,7 @@ const NEW = 'new'
 const accessOrder: AccessLevel[] = ['user', 'admin', 'super_admin']
 
 /** Adds, edits or moves one person. */
-export function PersonDialog({ access, members, positions, approvals, member, spot, onClose, onSaved }: Props) {
+export function PersonDialog({ access, members, positions, member, spot, onClose, onSaved }: Props) {
   const isSuper = access.access === 'super_admin'
   const levels = levelsOf(positions)
   const rankOf = (id: string) => positions.find((p) => p.id === id)?.rank ?? 0
@@ -313,7 +309,7 @@ export function PersonDialog({ access, members, positions, approvals, member, sp
             ))}
           </fieldset>
         )}
-        <Route position={isNew ? null : place} managerId={managerId} {...{ members, positions, approvals }} />
+        <Route position={isNew ? null : place} managerId={managerId} members={members} positions={positions} />
         <Notice notice={notice} />
         <button type="submit" className="pill-button" data-busy={busy ? '' : undefined}>
           {busy ? 'Saving…' : member ? (moving ? 'Move' : 'Save changes') : 'Add person'}
@@ -337,32 +333,19 @@ export function PersonDialog({ access, members, positions, approvals, member, sp
   )
 }
 
-type RouteProps = Pick<Props, 'members' | 'positions' | 'approvals'> & { position: string | null; managerId: string | null }
+type RouteProps = Pick<Props, 'members' | 'positions'> & { position: string | null; managerId: string | null }
 
 /** Says in words who approves this person's requests, straight from the chart. */
-function Route({ position, managerId, members, positions, approvals }: RouteProps) {
-  const chain = chainFrom(managerId, members).filter((m) => positions.find((p) => p.id === m.position_id)?.access !== 'user')
-  const isTop = positions.find((p) => p.id === position)?.access === 'super_admin'
-  const routes = kinds.map((kind) => {
-    const names = chain.slice(0, position ? approvalsFor(position, kind, approvals) : 1).map((m) => m.full_name)
-    if (names.length) return names.join(', then ')
-    return isTop ? 'approved automatically' : 'any super admin'
-  })
-  if (routes.every((r) => r === routes[0])) {
-    return (
-      <p className="dialog-note">
-        {routes[0] === 'approved automatically' ? 'Their requests are approved automatically.' : `Their requests go to ${routes[0]}.`}
-      </p>
-    )
-  }
+function Route({ position, managerId, members, positions }: RouteProps) {
+  const place = positions.find((p) => p.id === position)
+  const names = approversOf(place, managerId, members, positions).map((m) => m.full_name)
   return (
     <p className="dialog-note">
-      {kinds.map((kind, i) => (
-        <span key={kind}>
-          {kindNames[kind]}: {routes[i]}
-          <br />
-        </span>
-      ))}
+      {names.length > 0
+        ? `Their requests go to ${names.join(', then ')}.`
+        : place?.access === 'super_admin'
+          ? 'Their requests are approved automatically.'
+          : 'Their requests go to any super admin.'}
     </p>
   )
 }

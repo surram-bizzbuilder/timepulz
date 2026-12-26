@@ -18,13 +18,14 @@ TimePulz is a website for keeping and maintaining timesheets.
 ## Capabilities and Constraints
 - Sign-in uses Google, or email and password. Password reset uses an emailed 6-digit code.
 - Anyone can register, and must confirm their email, but an account has no access until a company adds that email.
-- Access levels: the TimePulz owner creates companies and appoints super admins, and can't see a company's other people. Super admins run their company. Admins manage regular users and approve. Users see Scheduling, Timesheets and Punch clock.
+- Access levels: the TimePulz owner creates companies and appoints super admins, and can't see a company's other people. Super admins run their company. Admins manage regular users and approve. Users see Scheduling, Timesheets, Punch clock, and Approvals & Time Off.
 - Before a company is used, its super admin sets it up: its name, kind and line of business, then its general hierarchy. People are placed on the chart afterwards. TimePulz suggests a hierarchy for common industries, and all of it can be changed. Until then, its other people see that it is being set up.
 - A company marked as a test by the owner can be cleared and set up again. Its people stay and move to positions with the same access. Real companies can't be cleared.
 - Each company defines its own positions. A position carries one access level.
 - Positions sit on levels, and several can share one, such as wait staff and bus staff.
-- The org chart decides who approves. Requests climb from a person to whoever is directly above them. Per position and request type (timesheets, time off, schedule changes), a super admin sets how many people above must approve. A super admin covers absences and gaps. Nobody approves their own request. Requests already sent keep the approvers they started with.
+- The org chart decides who approves. Requests climb from a person to whoever is directly above them. Per position, a super admin sets the last level that must approve, for timesheets, time off and schedule changes alike. Unless set, it is the person directly above. A super admin covers absences and gaps. Nobody approves their own request. Requests already sent keep the approvers they started with.
 - People are placed by dropping a container on the chart: under a manager, onto a level, or between two levels, which can create a new level. Super admins can place anyone; admins can place and move regular users only.
+- Anyone can ask for time off: a range of dates, the parts of the day (all four mean full days) and an optional reason. They check it once more before sending, then follow each approval by name. They can cancel until it is decided. Requests can't start in the past or overlap another open or approved one.
 - Phone and home address are optional. Super admins see everyone's, admins see regular users', and each person may see their own.
 - One email belongs to one company for now.
 - Undecided: whether someone can belong to more than one company, the email sender for launch (Gmail is for testing).

@@ -1,25 +1,21 @@
 import { useState } from 'react'
-import { approvalsFor } from '../lib/chart'
-import { kindNames, kinds, saveApprovalLevels, type ApprovalLevel, type Position, type RequestKind } from '../lib/company'
+import { levelName, levelsAbove } from '../lib/chart'
+import { saveReach, type Position } from '../lib/company'
 import { Dialog } from './Dialog'
 import { Notice, type NoticeContent } from './Notice'
-import { SelectField } from './SelectField'
-
-const EVERYONE = 20
 
 type Props = {
   position: Position
-  approvals: ApprovalLevel[]
-  /** How many levels sit above this position. */
-  above: number
+  positions: Position[]
   onClose: () => void
   onSaved: (message: string) => Promise<void>
 }
 
-/** How far up the chart a position's requests must go. */
-export function ApprovalsDialog({ position, approvals, above, onClose, onSaved }: Props) {
-  const [levels, setLevels] = useState(
-    () => Object.fromEntries(kinds.map((k) => [k, approvalsFor(position.id, k, approvals)])) as Record<RequestKind, number>,
+/** How far up the chart a position's requests must go. One choice covers every kind of request. */
+export function ApprovalsDialog({ position, positions, onClose, onSaved }: Props) {
+  const above = levelsAbove(position, positions)
+  const [reach, setReach] = useState(() =>
+    Math.max(0, above.findIndex((l) => l.positions.some((p) => p.id === position.approves_up_to))),
   )
   const [notice, setNotice] = useState<NoticeContent | null>(null)
   const [busy, setBusy] = useState(false)
@@ -27,35 +23,39 @@ export function ApprovalsDialog({ position, approvals, above, onClose, onSaved }
   async function handleSave() {
     if (busy) return
     setBusy(true)
-    const failure = await saveApprovalLevels(position.id, levels)
+    const last = above[reach].positions.find((p) => p.access !== 'user')!
+    const failure = await saveReach(position.id, last.id)
     if (failure) setNotice({ tone: 'error', text: failure.message })
-    else await onSaved(`Approvals for ${position.name} are saved. Requests already sent keep their old approvers.`)
+    else await onSaved(`Approvals for ${position.name} go up to ${levelName(above[reach])}. Requests already sent keep their old approvers.`)
     setBusy(false)
   }
 
   return (
-    <Dialog title={`Who approves for ${position.name}?`} onClose={onClose}>
+    <Dialog title={`How far do ${position.name} requests go?`} onClose={onClose}>
       <div className="panel-form">
-        <p className="dialog-note">Requests go up the chart one person at a time, starting with whoever is directly above.</p>
-        {kinds.map((kind) => (
-          <SelectField
-            key={kind}
-            label={kindNames[kind]}
-            value={levels[kind]}
-            onChange={(e) => setLevels({ ...levels, [kind]: Number(e.target.value) })}
-          >
-            <option value={1}>Only the person directly above</option>
-            {Array.from({ length: Math.max(above - 1, levels[kind] < EVERYONE ? levels[kind] - 1 : 0) }, (_, i) => i + 2).map((n) => (
-              <option key={n} value={n}>
-                The next {n} people above
-              </option>
-            ))}
-            <option value={EVERYONE}>Everyone above, up to the top</option>
-          </SelectField>
-        ))}
+        <p className="dialog-note">
+          Choose the last level that must approve. It applies to timesheets, time off and schedule changes.
+        </p>
+        <fieldset className="ladder">
+          <legend className="unseen">Last level to approve</legend>
+          {/* The top of the company is at the top, as on the chart. */}
+          {above
+            .map((level, i) => (
+              <label key={level.rank} data-included={i <= reach ? '' : undefined}>
+                <input type="radio" name="reach" checked={i === reach} onChange={() => setReach(i)} />
+                <strong>{levelName(level)}</strong>
+                <span>{i > reach ? 'Not needed' : i === reach ? 'Approves last' : i === 0 ? 'Approves first' : 'Approves next'}</span>
+              </label>
+            ))
+            .reverse()}
+          <p>
+            <strong>{position.name}</strong>
+            <span>Sends the request</span>
+          </p>
+        </fieldset>
         <Notice notice={notice} />
         <button type="button" className="pill-button" data-busy={busy ? '' : undefined} onClick={() => void handleSave()}>
-          {busy ? 'Saving…' : 'Save approvals'}
+          {busy ? 'Saving…' : 'Save'}
         </button>
       </div>
     </Dialog>

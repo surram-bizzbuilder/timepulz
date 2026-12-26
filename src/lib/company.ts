@@ -3,6 +3,7 @@ import type { Failure, Result } from './auth'
 import type { DraftLevel } from './industries'
 import { startOfToday, type Shift } from './shifts'
 import { supabase } from './supabase'
+import type { TimeOff } from './timeOff'
 
 export type AccessLevel = 'user' | 'admin' | 'super_admin'
 export type RequestKind = 'timesheet' | 'time_off' | 'schedule_change'
@@ -19,7 +20,15 @@ export type Company = {
 /** A company as the TimePulz owner sees it. */
 export type CompanyRow = Omit<Company, 'configured'> & { configured_at: string | null }
 /** `rank` is the level, highest at the top. Positions with the same rank sit side by side. */
-export type Position = { id: string; company_id: string; name: string; access: AccessLevel; rank: number }
+export type Position = {
+  id: string
+  company_id: string
+  name: string
+  access: AccessLevel
+  rank: number
+  /** Requests climb to this position's level. Null stops at the person directly above. */
+  approves_up_to: string | null
+}
 export type Member = {
   id: string
   company_id: string
@@ -32,8 +41,6 @@ export type Member = {
   /** Always a super admin: nobody can change this from the website. */
   locked: boolean
 }
-/** How many people above someone must approve. Without one of these, it is just the person directly above. */
-export type ApprovalLevel = { position_id: string; kind: RequestKind; levels: number }
 export type Contact = { phone: string; address: string }
 export type Request = {
   id: string
@@ -42,6 +49,27 @@ export type Request = {
   summary: string
   current_step: number
   created_at: string
+}
+export type RequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
+/** Someone's own request, with every step it has to pass. */
+export type MyRequest = {
+  id: string
+  kind: RequestKind
+  summary: string
+  status: RequestStatus
+  current_step: number
+  created_at: string
+  decided_at: string | null
+  time_off: TimeOff | null
+  steps: {
+    step: number
+    position: string
+    approver: string | null
+    status: RequestStatus
+    decided_by: string | null
+    decided_at: string | null
+    note: string | null
+  }[]
 }
 export type RequestStep = { request_id: string; step: number; approver_position: string; approver_id: string | null }
 
@@ -64,7 +92,6 @@ export const kindNames: Record<RequestKind, string> = {
   time_off: 'Time off',
   schedule_change: 'Schedule changes',
 }
-export const kinds = Object.keys(kindNames) as RequestKind[]
 
 /** The rules the database refuses to break, in words. */
 const messages: Record<string, string> = {
@@ -84,6 +111,11 @@ const messages: Record<string, string> = {
   not_a_test_company: 'Only a test company can be cleared.',
   wrong_name: 'That doesn’t match the company’s name.',
   already_decided: 'Someone has already decided this request.',
+  approver_not_allowed: 'Only positions with admin or super admin access can approve.',
+  time_off_parts: 'Choose at least one time of day.',
+  time_off_dates: 'Check the dates. The last day can’t be before the first, and a request can cover up to a year.',
+  time_off_past: 'Time off can’t start in the past.',
+  time_off_overlap: 'You already have time off, or a request for it, during some of that time. Choose other days.',
   not_allowed: 'You don’t have access to do that.',
 }
 
@@ -128,7 +160,7 @@ export const loadCompanies = () =>
     db().from('companies').select('id, name, industry, line_of_business, configured_at, is_test').order('name'),
   )
 export const loadPositions = () =>
-  read<Position[]>(db().from('positions').select('id, company_id, name, access, rank').order('rank').order('name'))
+  read<Position[]>(db().from('positions').select('id, company_id, name, access, rank, approves_up_to').order('rank').order('name'))
 export const loadMembers = () =>
   read<Member[]>(
     db()
@@ -147,8 +179,6 @@ export const loadShifts = (member: string) =>
       .order('starts_at')
       .limit(10),
   )
-export const loadApprovalLevels = () =>
-  read<ApprovalLevel[]>(db().from('approval_levels').select('position_id, kind, levels'))
 export async function loadContact(member: string): Promise<Contact> {
   type Row = { phone: string | null; address: string | null }
   const rows = await read<Row[]>(db().from('member_contacts').select('phone, address').eq('member_id', member))
@@ -162,6 +192,13 @@ export const loadPending = () =>
       .eq('status', 'pending')
       .order('created_at'),
   )
+/** Details of the time off requests someone may see, by request. */
+export async function loadTimeOff() {
+  const rows = await read<(TimeOff & { request_id: string })[]>(
+    db().from('time_off').select('request_id, starts_on, ends_on, parts, reason'),
+  )
+  return new Map(rows.map((row) => [row.request_id, row]))
+}
 export const loadPendingSteps = () =>
   read<RequestStep[]>(
     db().from('approval_request_steps').select('request_id, step, approver_position, approver_id').eq('status', 'pending'),
@@ -237,7 +274,21 @@ export const deletePosition = (id: string) => write(db().from('positions').delet
 /** Position ids by level, from the top down. */
 export const setLevels = (levels: string[][]) => write(db().rpc('set_levels', { p_levels: levels }))
 
-export const saveApprovalLevels = (position: string, levels: Record<RequestKind, number>) =>
-  write(db().rpc('set_approval_levels', { p_position: position, p_levels: levels }))
+export const saveReach = (position: string, upTo: string | null) =>
+  write(db().from('positions').update({ approves_up_to: upTo }).eq('id', position).select('id'))
 export const decide = (request: string, approve: boolean, note: string) =>
   write(db().rpc('decide_request', { p_request: request, p_approve: approve, p_note: note }))
+
+export const loadMyRequests = () => read<MyRequest[]>(db().rpc('my_requests'))
+/** Who a new request would go to, in order. */
+export const loadMyApprovers = () => read<{ position: string; name: string }[]>(db().rpc('my_approvers'))
+export const requestTimeOff = (request: TimeOff) =>
+  write(
+    db().rpc('request_time_off', {
+      p_from: request.starts_on,
+      p_to: request.ends_on,
+      p_parts: request.parts,
+      p_reason: request.reason,
+    }),
+  )
+export const cancelRequest = (request: string) => write(db().rpc('cancel_request', { p_request: request }))

@@ -79,7 +79,7 @@ Montserrat for headings, buttons, the logo and the clock. Rubik for everything p
 
 The gradient fills the window on every page and stays in place between them. On sign-in pages: clock on the left, form (up to 25rem) on the right. Below 52rem the clock moves above the form. Forms leave 1.375rem between groups.
 
-The landing page holds only the tiles and today's shift, side by side: tiles three across, two below 40rem. Below 60rem the shift sits above them.
+The landing page holds only the tiles and today's shift, side by side: tiles up to three across, two below 40rem. Below 60rem the shift sits above them.
 
 ## Elevation & Depth
 
@@ -101,7 +101,11 @@ Fields have 8px corners, buttons are pills. Soft concentric circles appear only 
 - **Message:** tinted 8px box with a filled icon, for results that concern the whole form.
 - **Area tile:** a 30%-rounded glass square, lit from above and fading towards its lower edge, with a solid apricot icon and a white Montserrat label below. Brightens and lifts 4px on hover.
 - **Shift panel:** glass with 28px corners and no border, lit from the top left and gone before the far side. One sentence in the tile labels' lettering, with the hours in apricot.
-- **Arrival:** once per sign-in, the tiles fade in from left to right, rest in the centre, hop 16px, then slide aside as the shift panel fades in. For users, with three tiles, the shift then slides down and stretches along the bottom while the tiles return to the centre with a small hop. Admins and super admins keep it beside their larger grid. Nothing on the page moves after that.
+- **Arrival:** once per sign-in, the tiles fade in from left to right, rest in the centre, hop 16px, then slide aside as the shift panel fades in. The same for everyone. Nothing on the page moves after that.
+- **Tile layout:** follows the number of tiles. Three in a row; four as two rows of two; five as three with two centred beneath; six as two rows of three.
+- **Approval tracker:** a sheet of glossy glass holding glass orbs joined by a tube that fills with apricot as steps finish. Solid apricot is done, a ringed clear orb is the current step, faint glass is still to come, pink with a cross is where it stopped. Every state also has words. Runs downwards when narrower than 38rem.
+- **Choice tiles:** small glass tiles with an icon, for picking several of a few options. Chosen ones turn glossy apricot.
+- **Approval ladder:** the levels above a position as stacked rows, lit from the first approver up to the last.
 - **Rings:** on sign-in pages only, three circles beat from the centre outwards every 4 seconds, each beat sending out a thin fading wave. Animate only `transform` and `opacity`; never blur them live, which makes them twitch. The landing page has no circles at all. Management pages keep still. Also still when reduced motion is requested.
 - **Management pages:** up to 56rem wide, left-aligned: apricot title, underlined tabs, one line of guidance beside the primary button, then rows split by hairlines. Editing a position replaces the list with a form up to 26rem wide; people open in the popup.
 - **Org chart:** up to 84rem wide. One faint glass band per level, its name in a column on the left; glossy glass cards (200 by 60px, 18px corners, bright upper edge) joined by thin apricot lines. Teams of more than two without reports of their own wrap into a block. The "New person" container stays in reach at the top. While dragging, the target lights up in apricot and a label under the container says what would happen there. Everything a drag does also works by pressing the container, then a spot.
