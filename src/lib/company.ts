@@ -26,8 +26,8 @@ export type Position = {
   name: string
   access: AccessLevel
   rank: number
-  /** Requests climb to this position's level. Null stops at the person directly above. */
-  approves_up_to: string | null
+  /** How many people above usually approve, or `EVERYONE`. */
+  approvals: number
 }
 export type Member = {
   id: string
@@ -40,6 +40,8 @@ export type Member = {
   active: boolean
   /** Always a super admin: nobody can change this from the website. */
   locked: boolean
+  /** Their own number of approvals. Null follows their position. */
+  approvals: number | null
 }
 export type Contact = { phone: string; address: string }
 export type Request = {
@@ -160,12 +162,12 @@ export const loadCompanies = () =>
     db().from('companies').select('id, name, industry, line_of_business, configured_at, is_test').order('name'),
   )
 export const loadPositions = () =>
-  read<Position[]>(db().from('positions').select('id, company_id, name, access, rank, approves_up_to').order('rank').order('name'))
+  read<Position[]>(db().from('positions').select('id, company_id, name, access, rank, approvals').order('rank').order('name'))
 export const loadMembers = () =>
   read<Member[]>(
     db()
       .from('members')
-      .select('id, company_id, user_id, email, full_name, position_id, manager_id, active, locked')
+      .select('id, company_id, user_id, email, full_name, position_id, manager_id, active, locked, approvals')
       .order('full_name'),
   )
 /** Someone's own shifts, from today on. */
@@ -250,6 +252,8 @@ export type PersonChange = {
   /** People who report to them from now on. */
   reports: string[]
   newLevel: { name: string; access: AccessLevel; below: string } | null
+  /** Their own number of approvals, 0 for their position's usual one, or null to leave it alone. */
+  approvals: number | null
 }
 export const savePerson = (p: PersonChange) =>
   write(
@@ -262,6 +266,7 @@ export const savePerson = (p: PersonChange) =>
       p_contact: p.contact,
       p_reports: p.reports,
       p_new_level: p.newLevel,
+      p_approvals: p.approvals,
     }),
   )
 
@@ -274,8 +279,8 @@ export const deletePosition = (id: string) => write(db().from('positions').delet
 /** Position ids by level, from the top down. */
 export const setLevels = (levels: string[][]) => write(db().rpc('set_levels', { p_levels: levels }))
 
-export const saveReach = (position: string, upTo: string | null) =>
-  write(db().from('positions').update({ approves_up_to: upTo }).eq('id', position).select('id'))
+export const saveApprovals = (position: string, approvals: number) =>
+  write(db().from('positions').update({ approvals }).eq('id', position).select('id'))
 export const decide = (request: string, approve: boolean, note: string) =>
   write(db().rpc('decide_request', { p_request: request, p_approve: approve, p_note: note }))
 

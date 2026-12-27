@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { emailProblem } from '../lib/auth'
-import { approversOf, branchOf, chainFrom, levelName, levelsOf, type Spot } from '../lib/chart'
+import { approversAbove, branchOf, chainFrom, levelName, levelsOf, type Spot } from '../lib/chart'
 import {
   accessHints,
   accessNames,
@@ -13,6 +13,7 @@ import {
   type Member,
   type Position,
 } from '../lib/company'
+import { ApprovalCount } from './ApprovalCount'
 import { Dialog } from './Dialog'
 import { Notice, type NoticeContent } from './Notice'
 import { SelectField } from './SelectField'
@@ -68,6 +69,7 @@ export function PersonDialog({ access, members, positions, member, spot, onClose
   const [email, setEmail] = useState(member?.email ?? '')
   const [contact, setContact] = useState<Contact | null>(member ? null : { phone: '', address: '' })
   const [reports, setReports] = useState<string[]>(spot?.between?.nearestId ? [spot.between.nearestId] : [])
+  const [approvals, setApprovals] = useState(member?.approvals ?? null)
   const [errors, setErrors] = useState<{ level?: string; name?: string; email?: string; phone?: string }>({})
   const [notice, setNotice] = useState<NoticeContent | null>(null)
   const [busy, setBusy] = useState(false)
@@ -94,6 +96,11 @@ export function PersonDialog({ access, members, positions, member, spot, onClose
         return m.active && crossesGap && !branch.has(m.id) && m.id !== access.member_id
       })
     : []
+
+  const approvers = approversAbove(managerId, members, positions)
+  const usual = positions.find((p) => p.id === place)?.approvals ?? 1
+  // Only super admins decide how closely someone is checked, and never for themselves.
+  const setsApprovals = isSuper && !isSelf
 
   const memberId = member?.id
   useEffect(() => {
@@ -142,6 +149,7 @@ export function PersonDialog({ access, members, positions, member, spot, onClose
         contact,
         reports: canLead ? reports : [],
         newLevel: isNew ? { name: levelTitle.trim(), access: newAccess, below: upper.positions[0].id } : null,
+        approvals: setsApprovals ? (approvals ?? 0) : null,
       }),
       member
         ? `${name.trim()} is ${moving ? 'moved' : 'updated'}.`
@@ -257,25 +265,6 @@ export function PersonDialog({ access, members, positions, member, spot, onClose
               hint={member?.user_id ? 'They’ve joined, so this can’t be changed.' : undefined}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <TextField
-              label="Phone (optional)"
-              type="tel"
-              maxLength={40}
-              autoComplete="off"
-              value={contact?.phone ?? ''}
-              error={errors.phone}
-              disabled={!contact}
-              onChange={(e) => contact && setContact({ ...contact, phone: e.target.value })}
-            />
-            <TextField
-              label="Home address (optional)"
-              maxLength={300}
-              autoComplete="off"
-              value={contact?.address ?? ''}
-              disabled={!contact}
-              hint="Phone and address are only visible to them and whoever manages them."
-              onChange={(e) => contact && setContact({ ...contact, address: e.target.value })}
-            />
           </>
         )}
         {!spot && positionField}
@@ -309,7 +298,54 @@ export function PersonDialog({ access, members, positions, member, spot, onClose
             ))}
           </fieldset>
         )}
-        <Route position={isNew ? null : place} managerId={managerId} members={members} positions={positions} />
+        {setsApprovals && approvers.length > 0 ? (
+          <ApprovalCount
+            legend="How many people above must approve?"
+            value={approvals}
+            onChange={setApprovals}
+            usual={usual}
+            above={approvers.map((m) => ({
+              id: m.id,
+              name: m.full_name,
+              detail: positions.find((p) => p.id === m.position_id)?.name,
+            }))}
+            sender={name.trim() || 'This person'}
+          />
+        ) : (
+          <p className="dialog-note">
+            {approvers.length > 0
+              ? `Requests go to ${approvers
+                  .slice(0, approvals ?? usual)
+                  .map((m) => m.full_name)
+                  .join(', then ')}.${isSelf ? '' : ' Super admins decide how many people approve.'}`
+              : (isNew ? newAccess : positions.find((p) => p.id === place)?.access) === 'super_admin'
+                ? 'Their requests are approved automatically.'
+                : 'Their requests go to any super admin.'}
+          </p>
+        )}
+        {!moving && (
+          <>
+            <TextField
+              label="Phone (optional)"
+              type="tel"
+              maxLength={40}
+              autoComplete="off"
+              value={contact?.phone ?? ''}
+              error={errors.phone}
+              disabled={!contact}
+              onChange={(e) => contact && setContact({ ...contact, phone: e.target.value })}
+            />
+            <TextField
+              label="Home address (optional)"
+              maxLength={300}
+              autoComplete="off"
+              value={contact?.address ?? ''}
+              disabled={!contact}
+              hint="Phone and address are only visible to them and whoever manages them."
+              onChange={(e) => contact && setContact({ ...contact, address: e.target.value })}
+            />
+          </>
+        )}
         <Notice notice={notice} />
         <button type="submit" className="pill-button" data-busy={busy ? '' : undefined}>
           {busy ? 'Saving…' : member ? (moving ? 'Move' : 'Save changes') : 'Add person'}
@@ -330,22 +366,5 @@ export function PersonDialog({ access, members, positions, member, spot, onClose
         )}
       </form>
     </Dialog>
-  )
-}
-
-type RouteProps = Pick<Props, 'members' | 'positions'> & { position: string | null; managerId: string | null }
-
-/** Says in words who approves this person's requests, straight from the chart. */
-function Route({ position, managerId, members, positions }: RouteProps) {
-  const place = positions.find((p) => p.id === position)
-  const names = approversOf(place, managerId, members, positions).map((m) => m.full_name)
-  return (
-    <p className="dialog-note">
-      {names.length > 0
-        ? `Their requests go to ${names.join(', then ')}.`
-        : place?.access === 'super_admin'
-          ? 'Their requests are approved automatically.'
-          : 'Their requests go to any super admin.'}
-    </p>
   )
 }

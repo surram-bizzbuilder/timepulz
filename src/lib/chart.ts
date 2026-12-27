@@ -49,14 +49,15 @@ export const levelsAbove = (position: Position, positions: Position[]) =>
     .filter((l) => l.rank > position.rank && l.positions.some((p) => p.access !== 'user'))
     .reverse()
 
-/** Who approves for someone in a position under a manager, matching how the database routes it. */
-export function approversOf(position: Position | undefined, managerId: string | null, members: Member[], positions: Position[]) {
-  const positionOf = (id: string | null | undefined) => positions.find((p) => p.id === id)
-  const top = positionOf(position?.approves_up_to)?.rank ?? -Infinity
-  return chainFrom(managerId, members)
-    .filter((m) => positionOf(m.position_id)?.access !== 'user')
-    .filter((m, i) => i === 0 || (positionOf(m.position_id)?.rank ?? 0) <= top)
-}
+/** Stands for everyone above, however many there are. */
+export const EVERYONE = 20
+
+export const approvalsText = (count: number) =>
+  count === EVERYONE ? 'everyone above approves' : count === 1 ? '1 approval' : `${count} approvals`
+
+/** Everyone who could approve for someone under this manager, nearest first, matching how the database routes it. */
+export const approversAbove = (managerId: string | null, members: Member[], positions: Position[]) =>
+  chainFrom(managerId, members).filter((m) => positions.find((p) => p.id === m.position_id)?.access !== 'user')
 
 type Unit = { width: number; center: number; place: (left: number) => number }
 

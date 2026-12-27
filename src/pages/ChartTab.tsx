@@ -1,11 +1,14 @@
-import { DotsSixVerticalIcon, UserPlusIcon } from '@phosphor-icons/react'
+import { DotsSixVerticalIcon, SealCheckIcon, UserPlusIcon } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { ApprovalsDialog } from '../components/ApprovalsDialog'
 import { Notice, type NoticeContent } from '../components/Notice'
 import { PersonDialog } from '../components/PersonDialog'
 import {
+  approvalsText,
+  approversAbove,
   branchOf,
   CARD,
+  EVERYONE,
   layoutChart,
   levelName,
   levelsAbove,
@@ -193,13 +196,6 @@ export function ChartTab({ access, members, positions, onChange }: Props) {
   const blocked = held?.dragging && target ? refusal(target) !== null : false
   const placing = placingFor(held?.member ?? null)
 
-  /** "Up to Restaurant manager": the level where this position's requests stop. */
-  function reachText(position: Position) {
-    const above = levelsAbove(position, positions)
-    const last = above.find((l) => l.positions.some((p) => p.id === position.approves_up_to)) ?? above[0]
-    return last ? `Up to ${levelName(last)}` : ''
-  }
-
   return (
     <div className="chart">
       <div className="chart-bar">
@@ -225,8 +221,8 @@ export function ChartTab({ access, members, positions, onChange }: Props) {
           {choosing
             ? 'Now choose a spot on the chart. Press the container again to cancel.'
             : isSuper
-              ? 'Drag the container onto the chart: under a manager, onto a level, or between two levels. Requests are approved up the lines.'
-              : 'Drag the container under a manager to add someone to their team. Requests are approved up the lines.'}
+              ? 'Drag the container onto the chart: under a manager, onto a level, or between two levels. Click a person, or the approvals under a level’s name, to set how many people above must approve.'
+              : 'Drag the container under a manager to add someone to their team. The number on a card is how many people approve their requests.'}
         </p>
       </div>
       <Notice notice={notice} />
@@ -244,17 +240,18 @@ export function ChartTab({ access, members, positions, onChange }: Props) {
                 {lane.positions.map((position) => (
                   <span key={position.id}>
                     <strong>{position.name}</strong>
-                    {isSuper && reachText(position) && !held && (
+                    {isSuper && levelsAbove(position, positions).length > 0 && !held && (
                       <button
                         type="button"
-                        className="text-button"
-                        aria-label={`${position.name}: approvals go ${reachText(position).toLowerCase()}. Change`}
+                        className="chart-approvals"
+                        aria-label={`${position.name}: ${approvalsText(position.approvals)}. Change`}
                         onClick={() => {
                           setNotice(null)
                           setApproving(position)
                         }}
                       >
-                        {reachText(position)}
+                        <SealCheckIcon weight="fill" aria-hidden="true" />
+                        {position.approvals === EVERYONE ? 'All above' : approvalsText(position.approvals)}
                       </button>
                     )}
                   </span>
@@ -297,6 +294,10 @@ export function ChartTab({ access, members, positions, onChange }: Props) {
             {chart.cards.map((card) => {
               const { member } = card
               const position = positions.find((p) => p.id === member.position_id)
+              const needs = approversAbove(member.manager_id, members, positions).slice(
+                0,
+                member.approvals ?? position?.approvals ?? 1,
+              ).length
               const adrift = !card.boss && position?.access !== 'super_admin'
               return (
                 <li key={member.id} style={{ transform: `translate(${card.x}px, ${card.y}px)` }}>
@@ -307,7 +308,7 @@ export function ChartTab({ access, members, positions, onChange }: Props) {
                     data-moving={held?.member?.id === member.id ? '' : undefined}
                     data-movable={canMove(member) ? '' : undefined}
                     title={`${member.full_name}, ${position?.name}`}
-                    aria-label={`${member.full_name}, ${position?.name}, ${card.boss ? `reports to ${card.boss.full_name}` : 'reports to no one'}${choosing ? '. Place here' : ''}`}
+                    aria-label={`${member.full_name}, ${position?.name}, ${card.boss ? `reports to ${card.boss.full_name}` : 'reports to no one'}${needs ? `, ${approvalsText(needs)}` : ''}${choosing ? '. Place here' : ''}`}
                     disabled={choosing && refusal(spotUnder(placing, card)) !== null}
                     onPointerDown={(e) => {
                       if (canMove(member) && !choosing) startDrag(e, member)
@@ -322,6 +323,12 @@ export function ChartTab({ access, members, positions, onChange }: Props) {
                     }}
                   >
                     <CardFace name={member.full_name} detail={adrift ? 'Needs a manager' : (position?.name ?? '')} />
+                    {needs > 0 && (
+                      <span className="chart-badge" data-own={member.approvals !== null ? '' : undefined} aria-hidden="true">
+                        <SealCheckIcon weight="fill" />
+                        {needs}
+                      </span>
+                    )}
                   </button>
                 </li>
               )
@@ -360,6 +367,7 @@ export function ChartTab({ access, members, positions, onChange }: Props) {
         <ApprovalsDialog
           position={approving}
           positions={positions}
+          members={members}
           onClose={() => setApproving(null)}
           onSaved={async (text) => {
             await onChange()

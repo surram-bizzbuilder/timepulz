@@ -1,58 +1,52 @@
 import { useState } from 'react'
-import { levelName, levelsAbove } from '../lib/chart'
-import { saveReach, type Position } from '../lib/company'
+import { approvalsText, levelName, levelsAbove } from '../lib/chart'
+import { saveApprovals, type Member, type Position } from '../lib/company'
+import { ApprovalCount } from './ApprovalCount'
 import { Dialog } from './Dialog'
 import { Notice, type NoticeContent } from './Notice'
 
 type Props = {
   position: Position
   positions: Position[]
+  members: Member[]
   onClose: () => void
   onSaved: (message: string) => Promise<void>
 }
 
-/** How far up the chart a position's requests must go. One choice covers every kind of request. */
-export function ApprovalsDialog({ position, positions, onClose, onSaved }: Props) {
-  const above = levelsAbove(position, positions)
-  const [reach, setReach] = useState(() =>
-    Math.max(0, above.findIndex((l) => l.positions.some((p) => p.id === position.approves_up_to))),
-  )
+/** The usual number of approvals for a position. It covers every kind of request. */
+export function ApprovalsDialog({ position, positions, members, onClose, onSaved }: Props) {
+  const [count, setCount] = useState(position.approvals)
   const [notice, setNotice] = useState<NoticeContent | null>(null)
   const [busy, setBusy] = useState(false)
+  const own = members.filter((m) => m.active && m.position_id === position.id && m.approvals !== null)
 
   async function handleSave() {
     if (busy) return
     setBusy(true)
-    const last = above[reach].positions.find((p) => p.access !== 'user')!
-    const failure = await saveReach(position.id, last.id)
+    const failure = await saveApprovals(position.id, count)
     if (failure) setNotice({ tone: 'error', text: failure.message })
-    else await onSaved(`Approvals for ${position.name} go up to ${levelName(above[reach])}. Requests already sent keep their old approvers.`)
+    else await onSaved(`${position.name}: ${approvalsText(count)}. Requests already sent keep their old approvers.`)
     setBusy(false)
   }
 
   return (
-    <Dialog title={`How far do ${position.name} requests go?`} onClose={onClose}>
+    <Dialog title={`Approvals for ${position.name}`} onClose={onClose}>
       <div className="panel-form">
         <p className="dialog-note">
-          Choose the last level that must approve. It applies to timesheets, time off and schedule changes.
+          The usual number for everyone in this position, for timesheets, time off and schedule changes. To choose
+          differently for one person, click their card on the chart.
         </p>
-        <fieldset className="ladder">
-          <legend className="unseen">Last level to approve</legend>
-          {/* The top of the company is at the top, as on the chart. */}
-          {above
-            .map((level, i) => (
-              <label key={level.rank} data-included={i <= reach ? '' : undefined}>
-                <input type="radio" name="reach" checked={i === reach} onChange={() => setReach(i)} />
-                <strong>{levelName(level)}</strong>
-                <span>{i > reach ? 'Not needed' : i === reach ? 'Approves last' : i === 0 ? 'Approves first' : 'Approves next'}</span>
-              </label>
-            ))
-            .reverse()}
-          <p>
-            <strong>{position.name}</strong>
-            <span>Sends the request</span>
-          </p>
-        </fieldset>
+        <ApprovalCount
+          legend="How many people above must approve?"
+          value={count}
+          onChange={(value) => setCount(value ?? 1)}
+          above={levelsAbove(position, positions).map((l) => ({ id: String(l.rank), name: levelName(l) }))}
+          sender={position.name}
+          hint="Counting starts with the person each one reports to, so someone who reports higher up skips the levels below."
+        />
+        {own.length > 0 && (
+          <p className="dialog-note">Not affected, as they have their own number: {own.map((m) => m.full_name).join(', ')}.</p>
+        )}
         <Notice notice={notice} />
         <button type="button" className="pill-button" data-busy={busy ? '' : undefined} onClick={() => void handleSave()}>
           {busy ? 'Saving…' : 'Save'}
