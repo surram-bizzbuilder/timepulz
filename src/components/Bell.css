@@ -1,0 +1,40 @@
+.bell {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.bell:hover,
+.bell[aria-current] {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* Swings from where a bell hangs. */
+.bell-icon {
+  display: grid;
+  transform-origin: 50% 8%;
+}
+
+.bell-count {
+  position: absolute;
+  top: 0.0625rem;
+  /* Grows to the left, so a long number stays clear of the name beside it. */
+  right: 0;
+  min-width: 1.25rem;
+  padding: 0 0.3125rem;
+  border-radius: var(--radius-pill);
+  background: var(--apricot-400);
+  color: var(--indigo-900);
+  font: 600 0.75rem/1.25rem var(--font-body);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

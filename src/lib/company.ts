@@ -73,6 +73,29 @@ export type MyRequest = {
     note: string | null
   }[]
 }
+export type NotificationKind =
+  | 'approval_needed'
+  | 'request_approved'
+  | 'request_rejected'
+  | 'request_cancelled'
+  /** Ready for when Timesheets is built. Nothing sends these yet. */
+  | 'timesheet_due'
+/** Everything after `open` is about its request, and null without one. */
+export type Notification = {
+  id: string
+  kind: NotificationKind
+  created_at: string
+  read: boolean
+  /** A request that still needs this person's decision. */
+  open: boolean | null
+  request_kind: RequestKind | null
+  summary: string | null
+  person: string | null
+  decided_by: string | null
+  note: string | null
+  time_off: TimeOff | null
+}
+export type Unread = { count: number; newest: string | null }
 export type RequestStep = { request_id: string; step: number; approver_position: string; approver_id: string | null }
 
 /** What the signed-in person may do. The database decides this and enforces it again on every call. */
@@ -297,3 +320,8 @@ export const requestTimeOff = (request: TimeOff) =>
     }),
   )
 export const cancelRequest = (request: string) => write(db().rpc('cancel_request', { p_request: request }))
+
+export const loadNotifications = () => read<Notification[]>(db().rpc('my_notifications'))
+export const loadUnread = () => read<Unread>(db().rpc('my_unread'))
+/** Marks one as read, or all of them. */
+export const markRead = (id?: string) => write(db().rpc('read_notifications', { p_ids: id ? [id] : null }))

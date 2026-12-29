@@ -3,9 +3,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { Backdrop } from './components/Backdrop'
 import { loadName, type Failure } from './lib/auth'
 import { loadAccess, type Access } from './lib/company'
+import { Bell } from './components/Bell'
 import { LoadState } from './components/Panel'
 import { emailedCode, go, googleFailed, usePath } from './lib/route'
 import { supabase } from './lib/supabase'
+import { useUnread } from './lib/useUnread'
 import { ApprovalsPage } from './pages/ApprovalsPage'
 import { areasFor } from './pages/areas'
 import { AuthLayout } from './pages/AuthLayout'
@@ -14,6 +16,7 @@ import { CompaniesPage } from './pages/CompaniesPage'
 import { HomeLayout } from './pages/HomeLayout'
 import { AreaPlaceholder, BeingSetUp, HomePage, NoAccess } from './pages/HomePage'
 import { HrPage } from './pages/HrPage'
+import { NotificationsPage } from './pages/NotificationsPage'
 import { RegisterView } from './pages/RegisterView'
 import { ResetView } from './pages/ResetView'
 import { SetupPage } from './pages/SetupPage'
@@ -78,14 +81,18 @@ export function App() {
   // An area outside someone's access is treated like any unknown address: they land on home.
   const area = areas.find((a) => a.path === path)
   const settingUp = access?.access === 'super_admin' && !access.company?.configured
-  const working = home && (access?.owner || settingUp || area?.path === '/hr' || area?.path === '/approvals')
+  // Only people using a company that is set up have anything to be told.
+  const notified = Boolean(access?.access && access.company?.configured)
+  const unread = useUnread(home && notified)
+  const reading = notified && path === '/notifications'
+  const working = home && (reading || access?.owner || settingUp || area?.path === '/hr' || area?.path === '/approvals')
 
   const undecided = !resetting && (session === undefined || (home && !person && !failure))
 
   useEffect(() => {
-    const title = home ? access?.owner ? 'Companies' : settingUp ? 'Set up' : (area?.name ?? 'Home') : (titles[path] ?? 'Sign in')
+    const title = home ? access?.owner ? 'Companies' : settingUp ? 'Set up' : reading ? 'Notifications' : (area?.name ?? 'Home') : (titles[path] ?? 'Sign in')
     document.title = `${title} | TimePulz`
-  }, [home, area, path, access?.owner, settingUp])
+  }, [home, area, path, access?.owner, settingUp, reading])
 
   const shared = { email, onEmailChange: setEmail }
 
@@ -113,6 +120,7 @@ export function App() {
         />
       )
     }
+    if (reading) return <NotificationsPage unread={unread} />
     if (area?.path === '/hr') return <HrPage access={access} onCompanyChange={loadPerson} />
     if (area?.path === '/approvals') return <ApprovalsPage access={access} />
     if (area) return <AreaPlaceholder name={area.name} />
@@ -123,7 +131,10 @@ export function App() {
     if (home) {
       if (!person && !failure) return null
       return (
-        <HomeLayout name={person?.name || (session?.user.email ?? '')}>
+        <HomeLayout
+          name={person?.name || (session?.user.email ?? '')}
+          bell={notified && <Bell unread={unread} signIn={session?.user.last_sign_in_at ?? ''} here={reading} />}
+        >
           {person ? homeView(person.access) : <LoadState failure={failure} onRetry={() => void loadPerson()} />}
         </HomeLayout>
       )

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 export type AreaPath = '/scheduling' | '/timesheets' | '/punch-clock' | '/hr' | '/communication' | '/approvals'
-export type Path = '/' | '/register' | '/confirm' | '/reset-password' | AreaPath
+export type Path = '/' | '/notifications' | '/register' | '/confirm' | '/reset-password' | AreaPath
 
 function subscribe(listener: () => void) {
   window.addEventListener('popstate', listener)
@@ -12,10 +12,13 @@ export function usePath() {
   return useSyncExternalStore(subscribe, () => window.location.pathname)
 }
 
-export function go(path: Path) {
-  if (window.location.pathname !== path) window.history.pushState(null, '', path)
+/** `tab` opens a page at one of its tabs, and is kept for Back and reload. */
+export function go(path: Path, tab?: string) {
+  if (window.location.pathname !== path) window.history.pushState(tab ? { tab } : null, '', path)
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
+
+export const openTab = () => (window.history.state as { tab?: string } | null)?.tab
 
 /**
  * Reads the email and code an emailed button carries. They travel after the `#`, which

@@ -111,6 +111,8 @@ Fields have 8px corners, buttons are pills. Soft concentric circles appear only 
 - **Org chart:** up to 84rem wide. One faint glass band per level, its name in a column on the left; glossy glass cards (200 by 60px, 18px corners, bright upper edge) joined by thin apricot lines. Teams of more than two without reports of their own wrap into a block. The "New person" container stays in reach at the top. While dragging, the target lights up in apricot and a label under the container says what would happen there. Everything a drag does also works by pressing the container, then a spot.
 - **Popup:** near-solid indigo with 24px corners over a blurred page, for adding, editing or moving a person and for approval settings. Forms elsewhere still replace the list.
 - **Name menu:** initials, name and a three-line icon at the top right, opening a small near-solid indigo menu beneath. Closes on Escape or a click elsewhere.
+- **Bell:** solid white, left of the name, with the unread number in an apricot pill at its top right. Swings once (1.1 seconds) per arrival, and once after signing in when some are unread, after the landing animation. Never repeats, and stays still when reduced motion is requested.
+- **Notifications:** rows under Today, Yesterday and Earlier. A round icon (apricot approved, pink not approved, glass otherwise), a sentence, then details. Unread rows are tinted, bolder and carry an apricot dot; an arrow marks read ones that still open something.
 - **Back link:** left arrow and "Back to home" above the page title.
 - **Icons:** Phosphor, filled style, for controls. Area icons are drawn for TimePulz in `src/pages/areas.tsx`.
 

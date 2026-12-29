@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react'
 import { LoadState, Panel, Tabs } from '../components/Panel'
 import { loadMembers, loadPending, loadPendingSteps, loadPositions, loadTimeOff, type Access } from '../lib/company'
+import { openTab } from '../lib/route'
 import { useLoad } from '../lib/useLoad'
+import { refreshUnread } from '../lib/useUnread'
 import { ChartTab } from './ChartTab'
 import { StatusTab } from './StatusTab'
 import { TimeOffTab } from './TimeOffTab'
@@ -25,7 +27,11 @@ export function ApprovalsPage({ access }: { access: Access }) {
   const isUser = access.access === 'user'
   const load = useCallback(() => (isUser ? Promise.resolve(null) : loadTeam()), [isUser])
   const { data, failure, reload } = useLoad(load)
-  const [tab, setTab] = useState<Tab>(isUser ? 'request' : 'chart')
+  const [tab, setTab] = useState<Tab>(() => {
+    const asked = openTab()
+    if (asked === 'status' || (asked === 'waiting' && !isUser)) return asked
+    return isUser ? 'request' : 'chart'
+  })
   const [justSent, setJustSent] = useState(false)
 
   const mine = data?.requests.filter((r) =>
@@ -54,7 +60,10 @@ export function ApprovalsPage({ access }: { access: Access }) {
     }
     if (tab === 'status') return <StatusTab justSent={justSent} onRequest={() => show('request')} />
     if (!data) return <LoadState failure={failure} onRetry={() => void reload()} />
-    if (tab === 'waiting') return <WaitingTab access={access} {...data} onChange={reload} />
+    if (tab === 'waiting') return <WaitingTab access={access} {...data} onChange={async () => {
+      refreshUnread()
+      await reload()
+    }} />
     return <ChartTab access={access} {...data} onChange={reload} />
   }
 
